@@ -32,6 +32,37 @@ const qrSchema = new mongoose.Schema(
       ref: "MR",
       default: null,
     },
+    deviceBinding: {
+      deviceId: {
+        type: String,
+        default: null,
+      },
+      tokenHash: {
+        type: String,
+        default: null,
+        select: false,
+      },
+      boundAt: {
+        type: Date,
+        default: null,
+      },
+    },
+    pendingDeviceRequest: {
+      tokenHash: {
+        type: String,
+        default: null,
+        select: false,
+      },
+      approvalToken: {
+        type: String,
+        default: null,
+        select: false,
+      },
+      requestedAt: {
+        type: Date,
+        default: null,
+      },
+    },
     qrUrl: {
       type: String,
       required: true,

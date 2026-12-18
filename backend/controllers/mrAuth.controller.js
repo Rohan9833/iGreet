@@ -1,5 +1,9 @@
+
 const MR = require("../models/MR");
-const { createMrToken } = require("../middleware/mrAuth");
+const {
+  createMrToken,
+  createDeviceToken,
+} = require("../middleware/mrAuth");
 
 const loginMr = async (req, res, next) => {
   try {
@@ -27,10 +31,14 @@ const loginMr = async (req, res, next) => {
 
     const token = createMrToken(mr);
 
+    // Temporary device credential for QR binding.
+    const deviceToken = createDeviceToken();
+
     return res.json({
       success: true,
       message: "MR login successful.",
       token,
+      deviceToken,
       mr: {
         id: mr._id,
         mrId: mr.mrId,

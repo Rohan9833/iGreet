@@ -6,6 +6,10 @@ const fsp = require("fs/promises");
 const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
+const { verifyQRDevice } = require("../middleware/mrAuth");
+
+const { getKidneyTemplate } = require("./kidneyVideo.controller");
+const { getEpilepsyTemplate } = require("./epilepsyVideo.controller");
 
 const {
   REQUIRED_ASSETS,
@@ -14,15 +18,8 @@ const {
   runNashVideo,
 } = require("../services/nashVideo.service");
 
-const {
-  getKidneyTemplate,
-} = require("./kidneyVideo.controller");
-
-const {
-  getEpilepsyTemplate,
-} = require("./epilepsyVideo.controller");
-
 const VIDEO_CREDIT_COST = Number(process.env.NASH_VIDEO_CREDIT_COST || 20);
+
 const VIDEO_STORAGE_ROOT = path.join(
   __dirname,
   "..",
@@ -142,7 +139,10 @@ const ensureBrowserCompatiblePreview = async () => {
       fsp.stat(previewPath),
     ]);
 
-    if (previewStats.size > 0 && previewStats.mtimeMs >= sourceStats.mtimeMs) {
+    if (
+      previewStats.size > 0 &&
+      previewStats.mtimeMs >= sourceStats.mtimeMs
+    ) {
       return previewPath;
     }
   } catch {
@@ -201,10 +201,12 @@ const ensureBrowserCompatiblePreview = async () => {
         ffmpeg.on("close", async (code) => {
           if (code !== 0) {
             browserPreviewPromise = null;
+
             const error = new Error(
               stderr.trim() ||
                 `FFmpeg exited with code ${code} while preparing the Nash preview.`,
             );
+
             error.code = "NASH_PREVIEW_TRANSCODE_FAILED";
             reject(error);
             return;
@@ -240,7 +242,12 @@ const NASH_TEMPLATE = {
   name: "Nash Doctor Introduction",
   type: "video",
   fields: [
-    { name: "name", label: "Doctor Name", type: "text", required: true },
+    {
+      name: "name",
+      label: "Doctor Name",
+      type: "text",
+      required: true,
+    },
     {
       name: "qualification",
       label: "Qualification",
@@ -253,7 +260,12 @@ const NASH_TEMPLATE = {
       type: "text",
       required: true,
     },
-    { name: "hospital", label: "Hospital", type: "text", required: true },
+    {
+      name: "hospital",
+      label: "Hospital",
+      type: "text",
+      required: true,
+    },
     {
       name: "input_image",
       label: "Doctor Photo",
@@ -376,7 +388,10 @@ const generateNashVideo = async (req, res, next) => {
       });
     }
 
-    const qr = await QR.findOne({ token: qrToken });
+    // Explicitly select the hidden device token hash.
+    const qr = await QR.findOne({ token: qrToken }).select(
+      "+deviceBinding.tokenHash",
+    );
 
     if (!qr) {
       return res.status(404).json({
@@ -385,11 +400,22 @@ const generateNashVideo = async (req, res, next) => {
       });
     }
 
+    if (qr.status === "disabled") {
+      return res.status(403).json({
+        success: false,
+        message: "This QR code is disabled.",
+      });
+    }
+
     if (qr.status !== "assigned" || !qr.doctor) {
       return res.status(409).json({
         success: false,
         message: "This QR code is not assigned to a doctor.",
       });
+    }
+
+    if (!(await verifyQRDevice(req, res, qr))) {
+      return;
     }
 
     const doctor = await Doctor.findOneAndUpdate(
@@ -452,11 +478,13 @@ const generateNashVideo = async (req, res, next) => {
     await fsp.mkdir(outputDirectory, { recursive: true });
 
     const extension = path.extname(req.file.originalname || "") || ".jpg";
+
     const safeExtension = /^\.[a-z0-9]+$/i.test(extension)
       ? extension.toLowerCase()
       : ".jpg";
 
     const generationId = crypto.randomUUID();
+
     inputImagePath = path.join(
       inputDirectory,
       `${generationId}${safeExtension}`,

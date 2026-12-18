@@ -12,6 +12,8 @@ const {
   runKidneyVideo,
 } = require("../services/kidneyVideo.service");
 
+const { verifyQRDevice } = require("../middleware/mrAuth");
+
 const VIDEO_CREDIT_COST = Number(
   process.env.KIDNEY_VIDEO_CREDIT_COST || 20,
 );
@@ -144,7 +146,9 @@ const generateKidneyVideo = async (req, res, next) => {
       });
     }
 
-    const qr = await QR.findOne({ token: qrToken });
+    const qr = await QR.findOne({ token: qrToken }).select(
+      "+deviceBinding.tokenHash",
+    );
 
     if (!qr) {
       return res.status(404).json({
@@ -153,11 +157,22 @@ const generateKidneyVideo = async (req, res, next) => {
       });
     }
 
+    if (qr.status === "disabled") {
+      return res.status(403).json({
+        success: false,
+        message: "This QR code is disabled.",
+      });
+    }
+
     if (qr.status !== "assigned" || !qr.doctor) {
       return res.status(409).json({
         success: false,
         message: "This QR code is not assigned to a doctor.",
       });
+    }
+
+    if (!(await verifyQRDevice(req, res, qr))) {
+      return;
     }
 
     const doctor = await Doctor.findOneAndUpdate(

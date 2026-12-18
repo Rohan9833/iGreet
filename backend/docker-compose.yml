@@ -1,0 +1,71 @@
+services:
+
+  redis:
+    image: redis:7-alpine
+    container_name: igreet-redis
+    restart: unless-stopped
+
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+
+    volumes:
+      - redis_data:/data
+
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: igreet-api
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      REDIS_URL: redis://redis:6379
+      NASH_WORKER_CONCURRENCY: "1"
+      NASH_VIDEO_CREDIT_COST: "20"
+
+    ports:
+      - "3000:8838"
+
+    depends_on:
+      - redis
+
+    volumes:
+      - ./storage:/app/storage
+
+
+  nash-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: igreet-nash-worker
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      REDIS_URL: redis://redis:6379
+      NASH_WORKER_CONCURRENCY: "1"
+      NASH_VIDEO_CREDIT_COST: "20"
+
+    depends_on:
+      - redis
+
+    volumes:
+      - ./storage:/app/storage
+
+    command:
+      - node
+      - workers/nash.worker.js
+
+
+volumes:
+  redis_data:

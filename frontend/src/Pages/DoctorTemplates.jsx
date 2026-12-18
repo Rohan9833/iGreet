@@ -173,7 +173,19 @@ export default function DoctorTemplates() {
         <div className="rounded-[28px] bg-white p-5 shadow-[0_15px_50px_rgba(25,45,70,0.07)] sm:p-7">
           {/* Header + Toggle */}
           <div className="flex items-center justify-between gap-4">
-            {/* LEFT — Toggle */}
+            {/* LEFT — Heading */}
+            <div className="min-w-0">
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#fff3e8] px-3 py-1.5 text-[11px] font-bold text-orange-600">
+                <Sparkles className="h-3.5 w-3.5" />
+                Personalized Cards
+              </div>
+
+              <h1 className="text-[28px] font-bold tracking-[-1px] sm:text-[34px]">
+                Choose a template
+              </h1>
+            </div>
+
+            {/* RIGHT — Toggle */}
             <div className="shrink-0">
               <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1">
                 <button
@@ -201,18 +213,6 @@ export default function DoctorTemplates() {
                 </button>
               </div>
             </div>
-
-            {/* RIGHT — Heading */}
-            <div className="min-w-0 text-right">
-              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#fff3e8] px-3 py-1.5 text-[11px] font-bold text-orange-600">
-                <Sparkles className="h-3.5 w-3.5" />
-                Personalized Cards
-              </div>
-
-              <h1 className="text-[28px] font-bold tracking-[-1px] sm:text-[34px]">
-                Choose a template
-              </h1>
-            </div>
           </div>
 
           {/* Templates */}
@@ -236,10 +236,11 @@ export default function DoctorTemplates() {
                   onClick={() => setPreviewTemplate(template)}
                   className="group w-full min-w-0 overflow-hidden rounded-[16px] border border-slate-100 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
                 >
-                  <div className="relative w-full overflow-hidden rounded-[16px] bg-slate-50">
+                  <div className="relative w-full overflow-hidden rounded-[16px] bg-white">
                     <LocalTemplatePreview
                       src={template.preview || template.image}
                       title={template.title}
+                      className="block w-full bg-white"
                     />
 
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-10">
@@ -265,13 +266,13 @@ export default function DoctorTemplates() {
             className="w-full max-w-[370px] overflow-hidden rounded-[28px] bg-white shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="relative overflow-hidden bg-slate-100">
+            <div className="relative overflow-hidden bg-white">
               <LocalTemplatePreview
                 src={previewTemplate.preview || previewTemplate.image}
                 title={previewTemplate.title}
-                className={`block w-full ${
+                className={`block w-full bg-white ${
                   previewTemplate.type === "video"
-                    ? "max-h-[430px] object-cover bg-slate-950"
+                    ? "max-h-[430px] object-cover"
                     : "max-h-[430px] object-contain"
                 }`}
               />

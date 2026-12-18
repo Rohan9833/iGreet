@@ -4,10 +4,18 @@ const MR = require("../models/MR");
 const Generation = require("../models/Generation");
 const fs = require("fs/promises");
 const path = require("path");
+const crypto = require("crypto");
+const { hashDeviceToken, verifyQRDevice } = require("../middleware/mrAuth");
 
 const GENERATION_CREDIT_COST = 20;
-const GENERATIONS_STORAGE_ROOT = path.join(__dirname, "..", "storage", "generations");
+const GENERATIONS_STORAGE_ROOT = path.join(
+  __dirname,
+  "..",
+  "storage",
+  "generations",
+);
 
+// Register a doctor and bind the QR to the current browser credential.
 const registerDoctor = async (req, res, next) => {
   try {
     const {
@@ -20,12 +28,22 @@ const registerDoctor = async (req, res, next) => {
       area,
       email,
       mobile,
+      mrEmail,
     } = req.body;
 
-    if (!qrToken || !doctorName || !speciality || !doctorCode || !city || !mobile) {
+    if (
+      !qrToken ||
+      !doctorName ||
+      !speciality ||
+      !doctorCode ||
+      !city ||
+      !mobile ||
+      !mrEmail
+    ) {
       return res.status(400).json({
         success: false,
-        message: "qrToken, doctorName, speciality, doctorCode, city and mobile are required.",
+        message:
+          "qrToken, doctorName, speciality, doctorCode, city, mobile, and mrEmail are required.",
       });
     }
 
@@ -36,10 +54,29 @@ const registerDoctor = async (req, res, next) => {
       });
     }
 
+    const deviceToken = req.get("X-Device-Token");
+
+    if (
+      !deviceToken ||
+      typeof deviceToken !== "string" ||
+      deviceToken.length < 32 ||
+      deviceToken.length > 256
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "A valid device credential is required.",
+      });
+    }
+
+    const deviceTokenHash = hashDeviceToken(deviceToken);
+
     const qr = await QR.findOne({ token: qrToken });
 
     if (!qr) {
-      return res.status(404).json({ success: false, message: "QR code not found." });
+      return res.status(404).json({
+        success: false,
+        message: "QR code not found.",
+      });
     }
 
     if (qr.status !== "unassigned" || qr.doctor) {
@@ -49,7 +86,10 @@ const registerDoctor = async (req, res, next) => {
       });
     }
 
-    const existingDoctor = await Doctor.findOne({ doctorCode: doctorCode.trim() });
+    const existingDoctor = await Doctor.findOne({
+      doctorCode: doctorCode.trim(),
+    });
+
     if (existingDoctor) {
       return res.status(409).json({
         success: false,
@@ -66,6 +106,7 @@ const registerDoctor = async (req, res, next) => {
       area,
       email,
       mobile,
+      mrEmail,
     });
 
     const assignedQR = await QR.findOneAndUpdate(
@@ -80,6 +121,10 @@ const registerDoctor = async (req, res, next) => {
           doctor: doctor._id,
           assignedAt: new Date(),
           assignedByMr: req.mr._id,
+          deviceBinding: {
+            tokenHash: deviceTokenHash,
+            boundAt: new Date(),
+          },
         },
       },
       { new: true },
@@ -87,15 +132,20 @@ const registerDoctor = async (req, res, next) => {
 
     if (!assignedQR) {
       await Doctor.findByIdAndDelete(doctor._id);
+
       return res.status(409).json({
         success: false,
-        message: "This QR code was assigned while registration was being completed. Please try again.",
+        message:
+          "This QR code was assigned while registration was being completed. Please try again.",
       });
     }
 
     await MR.updateOne(
       { _id: req.mr._id },
-      { $addToSet: { doctors: doctor._id } },
+      {
+        $addToSet: { doctors: doctor._id },
+        ...(mrEmail ? { $set: { email: mrEmail.trim().toLowerCase() } } : {}),
+      },
     );
 
     return res.status(201).json({
@@ -111,6 +161,7 @@ const registerDoctor = async (req, res, next) => {
         area: doctor.area,
         email: doctor.email,
         mobile: doctor.mobile,
+        mrEmail: doctor.mrEmail,
         credits: doctor.credits,
         status: doctor.status,
       },
@@ -128,9 +179,11 @@ const registerDoctor = async (req, res, next) => {
   }
 };
 
+// Get doctor information for a QR token.
 const getDoctorByQRToken = async (req, res, next) => {
   try {
     const qr = await QR.findOne({ token: req.params.token })
+      .select("+deviceBinding.tokenHash")
       .populate(
         "doctor",
         "doctorName speciality doctorCode clinicName city area email mobile credits status",
@@ -138,7 +191,21 @@ const getDoctorByQRToken = async (req, res, next) => {
       .populate("assignedByMr", "mrId mrName email hq region zone");
 
     if (!qr) {
-      return res.status(404).json({ success: false, message: "QR code not found." });
+      return res.status(404).json({
+        success: false,
+        message: "QR code not found.",
+      });
+    }
+
+    if (qr.status === "disabled") {
+      return res.status(403).json({
+        success: false,
+        message: "This QR code is disabled.",
+      });
+    }
+
+    if (qr.status === "assigned" && !(await verifyQRDevice(req, res, qr))) {
+      return;
     }
 
     return res.json({
@@ -158,6 +225,7 @@ const getDoctorByQRToken = async (req, res, next) => {
   }
 };
 
+// Create and store a generated greeting card.
 const createGeneration = async (req, res, next) => {
   let storedFilePath = null;
   let chargedDoctorId = null;
@@ -184,7 +252,9 @@ const createGeneration = async (req, res, next) => {
       });
     }
 
-    const qr = await QR.findOne({ token: qrToken });
+    const qr = await QR.findOne({ token: qrToken }).select(
+      "+deviceBinding.tokenHash",
+    );
 
     if (!qr) {
       return res.status(404).json({
@@ -198,6 +268,10 @@ const createGeneration = async (req, res, next) => {
         success: false,
         message: "This QR code is not assigned to a doctor.",
       });
+    }
+
+    if (!(await verifyQRDevice(req, res, qr))) {
+      return;
     }
 
     const doctor = await Doctor.findOneAndUpdate(
@@ -215,7 +289,9 @@ const createGeneration = async (req, res, next) => {
     );
 
     if (!doctor) {
-      const currentDoctor = await Doctor.findById(qr.doctor).select("credits status");
+      const currentDoctor = await Doctor.findById(qr.doctor).select(
+        "credits status",
+      );
 
       if (!currentDoctor) {
         return res.status(404).json({
@@ -233,7 +309,8 @@ const createGeneration = async (req, res, next) => {
 
       return res.status(402).json({
         success: false,
-        message: "You do not have enough credits to create another generation.",
+        message:
+          "You do not have enough credits to create another generation.",
         credits: currentDoctor.credits,
         requiredCredits: GENERATION_CREDIT_COST,
       });
@@ -248,7 +325,10 @@ const createGeneration = async (req, res, next) => {
 
     await fs.mkdir(doctorDirectory, { recursive: true });
 
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.png`;
+    const filename = `${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 10)}.png`;
+
     storedFilePath = path.join(doctorDirectory, filename);
 
     await fs.writeFile(storedFilePath, req.file.buffer);
@@ -307,11 +387,12 @@ const createGeneration = async (req, res, next) => {
   }
 };
 
+// Serve a generated file after checking its QR device binding.
 const getGenerationFile = async (req, res, next) => {
   try {
-    const generation = await Generation.findById(req.params.generationId).select(
-      "doctor outputUrl metadata",
-    );
+    const generation = await Generation.findById(
+      req.params.generationId,
+    ).select("doctor outputUrl metadata qr");
 
     if (!generation) {
       return res.status(404).json({
@@ -320,7 +401,32 @@ const getGenerationFile = async (req, res, next) => {
       });
     }
 
-    const relativeOutput = String(generation.outputUrl || "").replace(/^\/+/, "");
+    const qr = await QR.findById(generation.qr).select(
+      "+deviceBinding.tokenHash",
+    );
+
+    if (!qr) {
+      return res.status(404).json({
+        success: false,
+        message: "Associated QR code not found.",
+      });
+    }
+
+    if (qr.status !== "assigned") {
+      return res.status(403).json({
+        success: false,
+        message: "This QR code is not active.",
+      });
+    }
+
+    if (!(await verifyQRDevice(req, res, qr))) {
+      return;
+    }
+
+    const relativeOutput = String(generation.outputUrl || "").replace(
+      /^\/+/,
+      "",
+    );
 
     if (!relativeOutput.startsWith("generations/")) {
       return res.status(404).json({
@@ -334,7 +440,12 @@ const getGenerationFile = async (req, res, next) => {
       relativeOutput.slice("generations/".length),
     );
 
-    if (!(await fs.access(filePath).then(() => true).catch(() => false))) {
+    if (
+      !(await fs
+        .access(filePath)
+        .then(() => true)
+        .catch(() => false))
+    ) {
       return res.status(404).json({
         success: false,
         message: "Generated file is no longer available on the server.",
@@ -345,7 +456,7 @@ const getGenerationFile = async (req, res, next) => {
       "Content-Type",
       generation.metadata?.mimeType || "image/png",
     );
-    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.setHeader("Cache-Control", "private, no-store");
 
     return res.sendFile(filePath);
   } catch (error) {
@@ -353,11 +464,12 @@ const getGenerationFile = async (req, res, next) => {
   }
 };
 
+// Download a generated file after checking its QR device binding.
 const downloadGenerationFile = async (req, res, next) => {
   try {
-    const generation = await Generation.findById(req.params.generationId).select(
-      "outputUrl template type metadata",
-    );
+    const generation = await Generation.findById(
+      req.params.generationId,
+    ).select("outputUrl template type metadata qr");
 
     if (!generation) {
       return res.status(404).json({
@@ -366,7 +478,32 @@ const downloadGenerationFile = async (req, res, next) => {
       });
     }
 
-    const relativeOutput = String(generation.outputUrl || "").replace(/^\/+/, "");
+    const qr = await QR.findById(generation.qr).select(
+      "+deviceBinding.tokenHash",
+    );
+
+    if (!qr) {
+      return res.status(404).json({
+        success: false,
+        message: "Associated QR code not found.",
+      });
+    }
+
+    if (qr.status !== "assigned") {
+      return res.status(403).json({
+        success: false,
+        message: "This QR code is not active.",
+      });
+    }
+
+    if (!(await verifyQRDevice(req, res, qr))) {
+      return;
+    }
+
+    const relativeOutput = String(generation.outputUrl || "").replace(
+      /^\/+/,
+      "",
+    );
 
     if (!relativeOutput.startsWith("generations/")) {
       return res.status(404).json({
@@ -380,7 +517,12 @@ const downloadGenerationFile = async (req, res, next) => {
       relativeOutput.slice("generations/".length),
     );
 
-    if (!(await fs.access(filePath).then(() => true).catch(() => false))) {
+    if (
+      !(await fs
+        .access(filePath)
+        .then(() => true)
+        .catch(() => false))
+    ) {
       return res.status(404).json({
         success: false,
         message: "Generated file is no longer available on the server.",
@@ -389,16 +531,19 @@ const downloadGenerationFile = async (req, res, next) => {
 
     const safeTemplate =
       String(generation.template || "generation")
-        .replace(/[^a-z0-9-_]+/gi, "-")
+        .replace(/[^a-z0-9_-]+/gi, "-")
         .replace(/^-+|-+$/g, "") || "generation";
 
     const storedExtension = path.extname(filePath).toLowerCase();
     const mimeType = String(generation.metadata?.mimeType || "");
+
     const extension =
       storedExtension ||
       (mimeType.includes("video") || generation.type === "greeting-video"
         ? ".mp4"
         : ".png");
+
+    res.setHeader("Cache-Control", "private, no-store");
 
     return res.download(
       filePath,
@@ -409,9 +554,12 @@ const downloadGenerationFile = async (req, res, next) => {
   }
 };
 
+// Return generation history for the assigned QR.
 const getDoctorGenerationsByQRToken = async (req, res, next) => {
   try {
-    const qr = await QR.findOne({ token: req.params.token });
+    const qr = await QR.findOne({ token: req.params.token }).select(
+      "+deviceBinding.tokenHash",
+    );
 
     if (!qr) {
       return res.status(404).json({
@@ -420,17 +568,23 @@ const getDoctorGenerationsByQRToken = async (req, res, next) => {
       });
     }
 
-    if (!qr.doctor) {
+    if (qr.status !== "assigned" || !qr.doctor) {
       return res.status(409).json({
         success: false,
         message: "This QR code is not assigned to a doctor.",
       });
     }
 
+    if (!(await verifyQRDevice(req, res, qr))) {
+      return;
+    }
+
     const generations = await Generation.find({ doctor: qr.doctor })
       .sort({ createdAt: -1 })
       .limit(200)
-      .select("type template creditsUsed status outputUrl metadata createdAt updatedAt")
+      .select(
+        "type template creditsUsed status outputUrl metadata createdAt updatedAt",
+      )
       .lean();
 
     return res.json({

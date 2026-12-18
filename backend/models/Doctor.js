@@ -10,6 +10,7 @@ const doctorSchema = new mongoose.Schema(
     area: { type: String, default: "", trim: true },
     email: { type: String, default: "", trim: true, lowercase: true },
     mobile: { type: String, required: true, trim: true },
+    mrEmail: { type: String, required: true, trim: true, lowercase: true },
     credits: { type: Number, default: 120, min: 0 },
     status: { type: String, enum: ["active", "inactive"], default: "active", index: true },
   },

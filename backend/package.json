@@ -9,12 +9,15 @@
     "start": "node server.js"
   },
   "dependencies": {
+    "bullmq": "^6.7.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
+    "ioredis": "^6.0.0",
     "mongoose": "^8.18.1",
     "multer": "^2.4.0",
+    "nodemailer": "^10.1.0",
     "qrcode": "^1.5.4",
     "xlsx": "^0.18.5"
   },

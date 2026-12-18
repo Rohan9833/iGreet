@@ -1,7 +1,4 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "https://duplex-slate-kilobyte.ngrok-free.dev"
-).replace(/\/$/, "");
-
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const API_HEADERS = {
   Accept: "application/json",
   "ngrok-skip-browser-warning": "true",

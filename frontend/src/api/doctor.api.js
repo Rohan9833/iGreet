@@ -1,5 +1,5 @@
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "https://duplex-slate-kilobyte.ngrok-free.dev"
+  import.meta.env.VITE_API_URL || ""
 ).replace(/\/$/, "");
 
 /**
@@ -44,6 +44,9 @@ export const API_HEADERS = {
   "Cache-Control": "no-cache",
 };
 
+/**
+ * MR authentication
+ */
 const getMrAuthHeaders = () => {
   const token = localStorage.getItem("igreet_mr_token");
 
@@ -54,18 +57,84 @@ const getMrAuthHeaders = () => {
     : {};
 };
 
+/**
+ * Get or create a persistent device credential.
+ *
+ * Backend expects:
+ * X-Device-Token
+ *
+ * Backend validation requires the token to be:
+ * - a string
+ * - minimum 32 characters
+ * - maximum 256 characters
+ */
+const getDeviceToken = () => {
+  const STORAGE_KEY = "igreet_device_token";
+
+  let deviceToken = localStorage.getItem(STORAGE_KEY);
+
+  if (
+    typeof deviceToken === "string" &&
+    deviceToken.length >= 32 &&
+    deviceToken.length <= 256
+  ) {
+    return deviceToken;
+  }
+
+  /*
+   * Generate a strong random browser credential.
+   */
+  if (window.crypto?.randomUUID) {
+    deviceToken = `${window.crypto.randomUUID()}-${window.crypto.randomUUID()}`;
+  } else if (window.crypto?.getRandomValues) {
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+
+    deviceToken = Array.from(bytes)
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+  } else {
+    /*
+     * Fallback for older browsers.
+     */
+    deviceToken =
+      `${Date.now()}-${Math.random()}-${Math.random()}-${Math.random()}`
+        .replace(/\./g, "");
+  }
+
+  localStorage.setItem(STORAGE_KEY, deviceToken);
+
+  return deviceToken;
+};
+
+/**
+ * Headers for requests that require:
+ * - MR authentication
+ * - device credential
+ */
+const getAuthenticatedHeaders = () => {
+  return {
+    ...getMrAuthHeaders(),
+    "X-Device-Token": getDeviceToken(),
+  };
+};
+
+/**
+ * Register doctor and bind QR to the current browser/device.
+ */
 export const registerDoctor = async (doctorData) => {
   const response = await fetch(`${API_BASE_URL}/api/doctors/register`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...API_HEADERS,
-      ...getMrAuthHeaders(),
+      ...getAuthenticatedHeaders(),
     },
     body: JSON.stringify(doctorData),
   });
 
   let data;
+
   try {
     data = await response.json();
   } catch {
@@ -79,16 +148,26 @@ export const registerDoctor = async (doctorData) => {
   return data;
 };
 
+/**
+ * Get doctor information for a QR token.
+ *
+ * If the QR is already assigned, backend may require
+ * the same device credential used during registration.
+ */
 export const getDoctorByQRToken = async (token) => {
   const response = await fetch(
     `${API_BASE_URL}/api/doctors/by-qr/${encodeURIComponent(token)}?t=${Date.now()}`,
     {
       method: "GET",
-      headers: API_HEADERS,
+      headers: {
+        ...API_HEADERS,
+        ...getAuthenticatedHeaders(),
+      },
     },
   );
 
   let data;
+
   try {
     data = await response.json();
   } catch {
@@ -102,6 +181,9 @@ export const getDoctorByQRToken = async (token) => {
   return data;
 };
 
+/**
+ * Create and store a generated greeting card.
+ */
 export const createDoctorGeneration = async ({
   qrToken,
   template,
@@ -110,6 +192,7 @@ export const createDoctorGeneration = async ({
   cardBlob,
 }) => {
   const formData = new FormData();
+
   formData.append("qrToken", qrToken);
   formData.append("template", template);
   formData.append("receiverName", receiverName);
@@ -121,11 +204,15 @@ export const createDoctorGeneration = async ({
 
   const response = await fetch(`${API_BASE_URL}/api/doctors/generate`, {
     method: "POST",
-    headers: API_HEADERS,
+    headers: {
+      ...API_HEADERS,
+      ...getAuthenticatedHeaders(),
+    },
     body: formData,
   });
 
   let data;
+
   try {
     data = await response.json();
   } catch {
@@ -133,26 +220,39 @@ export const createDoctorGeneration = async ({
   }
 
   if (!response.ok || !data?.success) {
-    const error = new Error(data?.message || "Unable to create the generation.");
+    const error = new Error(
+      data?.message || "Unable to create the generation.",
+    );
+
     error.status = response.status;
     error.credits = data?.credits;
     error.requiredCredits = data?.requiredCredits;
+
     throw error;
   }
 
   return data;
 };
 
+/**
+ * Get generation history for a QR token.
+ */
 export const getDoctorGenerationsByQRToken = async (token) => {
   const response = await fetch(
-    `${API_BASE_URL}/api/doctors/generations/by-qr/${encodeURIComponent(token)}?t=${Date.now()}`,
+    `${API_BASE_URL}/api/doctors/generations/by-qr/${encodeURIComponent(
+      token,
+    )}?t=${Date.now()}`,
     {
       method: "GET",
-      headers: API_HEADERS,
+      headers: {
+        ...API_HEADERS,
+        ...getAuthenticatedHeaders(),
+      },
     },
   );
 
   let data;
+
   try {
     data = await response.json();
   } catch {
@@ -167,21 +267,31 @@ export const getDoctorGenerationsByQRToken = async (token) => {
     ...data,
     generations: (data.generations || []).map((generation) => ({
       ...generation,
+
       outputUrl: generation.outputUrl
         ? generation.outputUrl.startsWith("http")
           ? generation.outputUrl
           : `${API_BASE_URL}${generation.outputUrl}`
         : "",
+
       previewUrl: generation._id
-        ? `${API_BASE_URL}/api/doctors/generations/file/${encodeURIComponent(generation._id)}`
+        ? `${API_BASE_URL}/api/doctors/generations/file/${encodeURIComponent(
+            generation._id,
+          )}`
         : "",
+
       downloadUrl: generation._id
-        ? `${API_BASE_URL}/api/doctors/generations/download/${encodeURIComponent(generation._id)}`
+        ? `${API_BASE_URL}/api/doctors/generations/download/${encodeURIComponent(
+            generation._id,
+          )}`
         : "",
     })),
   };
 };
 
+/**
+ * Fetch generated file as a Blob URL.
+ */
 export const fetchGenerationBlobUrl = async (fileUrl) => {
   if (!fileUrl) {
     throw new Error("Generated file URL is missing.");
@@ -189,12 +299,17 @@ export const fetchGenerationBlobUrl = async (fileUrl) => {
 
   const response = await fetch(buildMediaUrl(fileUrl), {
     method: "GET",
-    headers: API_HEADERS,
+    headers: {
+      ...API_HEADERS,
+      ...getAuthenticatedHeaders(),
+    },
     cache: "no-store",
   });
 
   if (!response.ok) {
-    throw new Error(`Unable to load generated file (HTTP ${response.status}).`);
+    throw new Error(
+      `Unable to load generated file (HTTP ${response.status}).`,
+    );
   }
 
   const blob = await response.blob();
@@ -206,13 +321,18 @@ export const fetchGenerationBlobUrl = async (fileUrl) => {
   return URL.createObjectURL(blob);
 };
 
+/**
+ * Download generated doctor generation.
+ */
 export const downloadDoctorGeneration = async (fileUrl, filename) => {
   const blobUrl = await fetchGenerationBlobUrl(fileUrl);
 
   try {
     const anchor = document.createElement("a");
+
     anchor.href = blobUrl;
     anchor.download = filename || "igreet-generation.png";
+
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -221,7 +341,9 @@ export const downloadDoctorGeneration = async (fileUrl, filename) => {
   }
 };
 
-
+/**
+ * Get doctor video templates.
+ */
 export const getDoctorVideoTemplate = async () => {
   const response = await fetch(
     `${API_BASE_URL}/api/doctor-videos/templates?t=${Date.now()}`,
@@ -232,6 +354,7 @@ export const getDoctorVideoTemplate = async () => {
   );
 
   let data;
+
   try {
     data = await response.json();
   } catch {
@@ -255,6 +378,9 @@ export const getEpilepsyVideoPreviewUrl = () =>
     `${API_BASE_URL}/api/doctor-videos/templates/epilepsy/preview`,
   );
 
+/**
+ * Generate Kidney Day doctor video.
+ */
 export const generateKidneyVideo = async ({
   qrToken,
   name,
@@ -283,12 +409,16 @@ export const generateKidneyVideo = async ({
     `${API_BASE_URL}/api/doctor-videos/templates/kidney/generate`,
     {
       method: "POST",
-      headers: API_HEADERS,
+      headers: {
+        ...API_HEADERS,
+        ...getAuthenticatedHeaders(),
+      },
       body: formData,
     },
   );
 
   let data;
+
   try {
     data = await response.json();
   } catch {
@@ -299,15 +429,20 @@ export const generateKidneyVideo = async ({
     const error = new Error(
       data?.message || "Unable to create the Kidney Day doctor video.",
     );
+
     error.status = response.status;
     error.credits = data?.credits;
     error.requiredCredits = data?.requiredCredits;
+
     throw error;
   }
 
   return data;
 };
 
+/**
+ * Generate Epilepsy doctor video.
+ */
 export const generateEpilepsyVideo = async ({
   qrToken,
   name,
@@ -336,12 +471,16 @@ export const generateEpilepsyVideo = async ({
     `${API_BASE_URL}/api/doctor-videos/templates/epilepsy/generate`,
     {
       method: "POST",
-      headers: API_HEADERS,
+      headers: {
+        ...API_HEADERS,
+        ...getAuthenticatedHeaders(),
+      },
       body: formData,
     },
   );
 
   let data;
+
   try {
     data = await response.json();
   } catch {
@@ -352,15 +491,20 @@ export const generateEpilepsyVideo = async ({
     const error = new Error(
       data?.message || "Unable to create the Epilepsy doctor video.",
     );
+
     error.status = response.status;
     error.credits = data?.credits;
     error.requiredCredits = data?.requiredCredits;
+
     throw error;
   }
 
   return data;
 };
 
+/**
+ * Generate Nash doctor introduction video.
+ */
 export const generateNashVideo = async ({
   qrToken,
   name,
@@ -378,19 +522,27 @@ export const generateNashVideo = async ({
   formData.append("hospital", hospital);
 
   if (inputImage) {
-    formData.append("input_image", inputImage, inputImage.name || "doctor-photo.jpg");
+    formData.append(
+      "input_image",
+      inputImage,
+      inputImage.name || "doctor-photo.jpg",
+    );
   }
 
   const response = await fetch(
     `${API_BASE_URL}/api/doctor-videos/templates/nash/generate`,
     {
       method: "POST",
-      headers: API_HEADERS,
+      headers: {
+        ...API_HEADERS,
+        ...getAuthenticatedHeaders(),
+      },
       body: formData,
     },
   );
 
   let data;
+
   try {
     data = await response.json();
   } catch {
@@ -401,9 +553,11 @@ export const generateNashVideo = async ({
     const error = new Error(
       data?.message || "Unable to create the doctor introduction video.",
     );
+
     error.status = response.status;
     error.credits = data?.credits;
     error.requiredCredits = data?.requiredCredits;
+
     throw error;
   }
 

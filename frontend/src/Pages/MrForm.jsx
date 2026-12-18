@@ -63,8 +63,8 @@ const Logo = () => (
       <span className="absolute left-[10px] top-[20px] h-[13px] w-[13px] rounded-[5px] bg-orange-500 sm:left-[15px] sm:top-[30px] sm:h-[18px] sm:w-[18px] sm:rounded-[6px]" />
     </div>
 
-    <div className="text-[26px] font-bold tracking-[-1.2px] text-slate-900 text-[22px] sm:text-[30px]">
-      <span className="text-orange-500"> Medi</span>Greetings
+    <div className="text-[22px] font-bold tracking-[-1.2px] text-slate-900 sm:text-[30px]">
+      <span className="text-orange-500">Medi</span>Greetings
     </div>
   </div>
 );
@@ -103,6 +103,7 @@ const FormField = ({
 export default function MrForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
   const qrToken = searchParams.get("qrToken") || "";
 
   const [formData, setFormData] = useState({
@@ -112,12 +113,14 @@ export default function MrForm() {
     clinicName: "",
     city: "",
     area: "",
-    email: "",
+    mrEmail: "",
     mobile: "",
   });
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  /* -------------------- Generic Change Handler -------------------- */
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -135,6 +138,8 @@ export default function MrForm() {
     }
   };
 
+  /* -------------------- Mobile Change -------------------- */
+
   const handleMobileChange = (event) => {
     const value = event.target.value.replace(/\D/g, "").slice(0, 10);
 
@@ -150,6 +155,8 @@ export default function MrForm() {
       }));
     }
   };
+
+  /* -------------------- Validation -------------------- */
 
   const validateForm = () => {
     const newErrors = {};
@@ -176,17 +183,24 @@ export default function MrForm() {
       newErrors.mobile = "Enter a valid 10-digit mobile number";
     }
 
+    /*
+     * Backend expects "mrEmail".
+     * Keep it optional on the frontend unless your backend
+     * specifically requires it to contain a value.
+     */
     if (
-      formData.email.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
+      formData.mrEmail.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.mrEmail)
     ) {
-      newErrors.email = "Enter a valid email address";
+      newErrors.mrEmail = "Enter a valid email address";
     }
 
     setErrors(newErrors);
 
     return Object.keys(newErrors).length === 0;
   };
+
+  /* -------------------- Submit -------------------- */
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -203,13 +217,28 @@ export default function MrForm() {
     setIsSubmitting(true);
 
     try {
-      await registerDoctor({ qrToken, ...formData });
-      // alert("QR successfully assigned to the doctor.");
+      const payload = {
+        qrToken,
+        doctorName: formData.doctorName.trim(),
+        speciality: formData.speciality,
+        doctorCode: formData.doctorCode.trim(),
+        clinicName: formData.clinicName.trim(),
+        city: formData.city.trim(),
+        area: formData.area.trim(),
+        mobile: formData.mobile.trim(),
+        mrEmail: formData.mrEmail.trim(),
+      };
+
+      console.log("Register Doctor Payload:", payload);
+
+      await registerDoctor(payload);
+
       navigate(`/doctor?qrToken=${encodeURIComponent(qrToken)}`, {
         replace: true,
       });
     } catch (error) {
-      console.error(error);
+      console.error("Doctor registration error:", error);
+
       alert(error.message || "Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
@@ -218,9 +247,13 @@ export default function MrForm() {
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#f8fafb] px-1.5 py-2 font-sans sm:px-6 sm:py-8 lg:py-12">
+      {/* Background decorations */}
       <div className="pointer-events-none absolute -left-40 top-20 h-72 w-72 rounded-full bg-orange-50" />
+
       <div className="pointer-events-none absolute -left-28 top-[250px] h-20 w-64 -rotate-[-12deg] rounded-[50%] border-t-[8px] border-orange-400" />
+
       <div className="pointer-events-none absolute -right-32 bottom-8 h-64 w-64 rounded-full bg-orange-50" />
+
       <div className="pointer-events-none absolute -right-24 bottom-[330px] h-24 w-64 rotate-[45deg] rounded-[50%] border-t-[8px] border-orange-300" />
 
       <div className="pointer-events-none absolute right-8 top-64 hidden h-24 w-20 opacity-60 sm:block">
@@ -245,11 +278,14 @@ export default function MrForm() {
         />
       </div>
 
+      {/* Main Card */}
       <section className="relative z-10 mx-auto w-[85vw] max-w-[745px] rounded-[18px] bg-white px-3 py-3.5 shadow-[0_24px_70px_rgba(24,45,69,0.10),0_4px_20px_rgba(24,45,69,0.04)] sm:rounded-[28px] sm:px-10 sm:py-8 lg:px-[50px]">
+        {/* Logo */}
         <div className="mb-2.5 sm:mb-6">
           <Logo />
         </div>
 
+        {/* Heading */}
         <div className="mb-4 text-center sm:mb-8">
           <h1 className="text-[22px] font-bold leading-[1.15] tracking-[-0.8px] text-[#11233d] sm:text-[36px] lg:text-[43px]">
             Assign QR to Doctor
@@ -262,7 +298,12 @@ export default function MrForm() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-6">
+        {/* Form */}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-2.5 sm:space-y-6"
+        >
+          {/* Doctor Name */}
           <FormField
             icon={UserRound}
             label="Doctor Name"
@@ -277,11 +318,14 @@ export default function MrForm() {
               placeholder="Enter doctor's full name"
               autoComplete="name"
               className={`h-10 w-full rounded-[9px] border bg-white px-3 text-[12px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 sm:h-14 sm:rounded-[13px] sm:px-5 sm:text-[16px] ${
-                errors.doctorName ? "border-red-400" : "border-slate-300"
+                errors.doctorName
+                  ? "border-red-400"
+                  : "border-slate-300"
               }`}
             />
           </FormField>
 
+          {/* Speciality */}
           <FormField
             icon={Stethoscope}
             label="Speciality"
@@ -294,12 +338,17 @@ export default function MrForm() {
                 value={formData.speciality}
                 onChange={handleChange}
                 className={`h-10 w-full cursor-pointer appearance-none rounded-[9px] border bg-white px-3 pr-9 text-[13px] text-slate-800 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100 sm:h-14 sm:rounded-[13px] sm:px-5 sm:pr-12 sm:text-[16px] ${
-                  formData.speciality ? "text-slate-800" : "text-slate-400"
+                  formData.speciality
+                    ? "text-slate-800"
+                    : "text-slate-400"
                 } ${
-                  errors.speciality ? "border-red-400" : "border-slate-300"
+                  errors.speciality
+                    ? "border-red-400"
+                    : "border-slate-300"
                 }`}
               >
                 <option value="">Select Speciality</option>
+
                 {SPECIALITIES.map((speciality) => (
                   <option key={speciality} value={speciality}>
                     {speciality}
@@ -313,6 +362,7 @@ export default function MrForm() {
             </div>
           </FormField>
 
+          {/* Doctor Code */}
           <FormField
             icon={IdCard}
             label="MCL Code / Doctor Code"
@@ -326,12 +376,18 @@ export default function MrForm() {
               onChange={handleChange}
               placeholder="Enter MCL code or doctor code"
               className={`h-[50px] w-full rounded-[11px] border bg-white px-4 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 sm:h-14 sm:rounded-[13px] sm:px-5 sm:text-[16px] ${
-                errors.doctorCode ? "border-red-400" : "border-slate-300"
+                errors.doctorCode
+                  ? "border-red-400"
+                  : "border-slate-300"
               }`}
             />
           </FormField>
 
-          <FormField icon={Hospital} label="Clinic / Hospital Name">
+          {/* Clinic / Hospital */}
+          <FormField
+            icon={Hospital}
+            label="Clinic / Hospital Name"
+          >
             <input
               type="text"
               name="clinicName"
@@ -342,6 +398,7 @@ export default function MrForm() {
             />
           </FormField>
 
+          {/* City */}
           <FormField
             icon={MapPin}
             label="City"
@@ -355,12 +412,18 @@ export default function MrForm() {
               onChange={handleChange}
               placeholder="Enter city name"
               className={`h-[50px] w-full rounded-[11px] border bg-white px-4 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 sm:h-14 sm:rounded-[13px] sm:px-5 sm:text-[16px] ${
-                errors.city ? "border-red-400" : "border-slate-300"
+                errors.city
+                  ? "border-red-400"
+                  : "border-slate-300"
               }`}
             />
           </FormField>
 
-          <FormField icon={LocateFixed} label="Area / Locality">
+          {/* Area */}
+          <FormField
+            icon={LocateFixed}
+            label="Area / Locality"
+          >
             <input
               type="text"
               name="area"
@@ -371,20 +434,28 @@ export default function MrForm() {
             />
           </FormField>
 
-          <FormField icon={Mail} label="Email ID" error={errors.email}>
+          {/* MR Email */}
+          <FormField
+            icon={Mail}
+            label="Email ID"
+            error={errors.mrEmail}
+          >
             <input
               type="email"
-              name="email"
-              value={formData.email}
+              name="mrEmail"
+              value={formData.mrEmail}
               onChange={handleChange}
               placeholder="Enter email address"
               autoComplete="email"
               className={`h-[50px] w-full rounded-[11px] border bg-white px-4 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 sm:h-14 sm:rounded-[13px] sm:px-5 sm:text-[16px] ${
-                errors.email ? "border-red-400" : "border-slate-300"
+                errors.mrEmail
+                  ? "border-red-400"
+                  : "border-slate-300"
               }`}
             />
           </FormField>
 
+          {/* Mobile */}
           <FormField
             icon={Phone}
             label="Mobile Number"
@@ -392,8 +463,9 @@ export default function MrForm() {
             error={errors.mobile}
           >
             <div className="grid grid-cols-[65px_minmax(0,1fr)] gap-2 sm:grid-cols-[120px_minmax(0,1fr)]">
-              <div className="flex h[50px] items-center justify-between rounded-[9px] border border-slate-300 bg-white px-2.5 text-[13px] text-slate-800 sm:h-14 sm:rounded-[13px] sm:px-4 sm:text-[16px]">
+              <div className="flex h-[50px] items-center justify-between rounded-[9px] border border-slate-300 bg-white px-2.5 text-[13px] text-slate-800 sm:h-14 sm:rounded-[13px] sm:px-4 sm:text-[16px]">
                 <span>+91</span>
+
                 <ChevronDown className="h-5 w-5 sm:h-6 sm:w-6" />
               </div>
 
@@ -406,22 +478,29 @@ export default function MrForm() {
                 inputMode="numeric"
                 autoComplete="tel"
                 className={`h-[50px] min-w-0 rounded-[11px] border bg-white px-3 text-[12px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 sm:h-14 sm:rounded-[13px] sm:px-5 sm:text-[16px] ${
-                  errors.mobile ? "border-red-400" : "border-slate-300"
+                  errors.mobile
+                    ? "border-red-400"
+                    : "border-slate-300"
                 }`}
               />
             </div>
           </FormField>
 
+          {/* Submit */}
           <button
             type="submit"
             disabled={isSubmitting}
             className="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] bg-gradient-to-r from-orange-500 to-orange-400 text-[14px] font-bold text-white shadow-[0_9px_24px_rgba(255,116,51,0.20)] transition hover:-translate-y-[1px] hover:shadow-[0_12px_28px_rgba(255,116,51,0.27)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 sm:ml-[43px] sm:h-16 sm:w-[calc(100%-43px)] sm:rounded-[14px] sm:gap-3 sm:text-[20px]"
           >
             <span>
-              {isSubmitting ? "Assigning QR..." : "Assign QR to Doctor"}
+              {isSubmitting
+                ? "Assigning QR..."
+                : "Assign QR to Doctor"}
             </span>
 
-            {!isSubmitting && <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6" />}
+            {!isSubmitting && (
+              <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6" />
+            )}
           </button>
         </form>
       </section>
