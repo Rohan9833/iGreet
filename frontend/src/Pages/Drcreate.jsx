@@ -1058,8 +1058,28 @@ export default function Drcreate() {
         navigate(`/mr-login?qrToken=${encodeURIComponent(qrToken)}`, { replace: true });
         return;
       }
-      setDoctor({ ...mr, doctorName: mr.mrName, credits: mr.credits ?? 120 });
-      setLoadingDoctor(false);
+
+      // Refresh the balance from the authenticated backend instead of showing
+      // the stale credits value saved when the MR first logged in.
+      const loadCurrentMr = async () => {
+        try {
+          const data = await getDoctorByQRToken(qrToken);
+          const currentMr = data.mr || data.doctor || mr;
+          setDoctor({
+            ...mr,
+            ...currentMr,
+            doctorName: currentMr.mrName || currentMr.doctorName || mr.mrName,
+            credits: currentMr.credits ?? mr.credits ?? 0,
+          });
+        } catch (error) {
+          console.error("Unable to refresh MR account:", error);
+          setDoctor({ ...mr, doctorName: mr.mrName, credits: mr.credits ?? 0 });
+        } finally {
+          setLoadingDoctor(false);
+        }
+      };
+
+      loadCurrentMr();
       return;
     }
 
