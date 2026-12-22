@@ -4,6 +4,7 @@ import { getLoggedInMr } from "../api/mrAuth.api";
 import {
   createDoctorGeneration,
   getDoctorByQRToken,
+  getCurrentMr,
   getEpilepsyVideoPreviewUrl,
   getKidneyVideoPreviewUrl,
   getNashVideoPreviewUrl,
@@ -1055,7 +1056,7 @@ export default function Drcreate() {
     if (isMrMode) {
       const mr = getLoggedInMr();
       if (!mr) {
-        navigate(`/mr-login?qrToken=${encodeURIComponent(qrToken)}`, { replace: true });
+        navigate(qrToken ? `/mr-login?qrToken=${encodeURIComponent(qrToken)}` : "/mr-login", { replace: true });
         return;
       }
 
@@ -1063,7 +1064,7 @@ export default function Drcreate() {
       // the stale credits value saved when the MR first logged in.
       const loadCurrentMr = async () => {
         try {
-          const data = await getDoctorByQRToken(qrToken);
+          const data = qrToken ? await getDoctorByQRToken(qrToken) : await getCurrentMr();
           const currentMr = data.mr || data.doctor || mr;
           setDoctor({
             ...mr,
