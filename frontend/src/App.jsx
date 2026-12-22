@@ -1,5 +1,4 @@
 import "./App.css";
-import MrForm from "./Pages/MrForm";
 import Drcreate from "./Pages/Drcreate";
 import QRScan from "./Pages/QRScan";
 import MrLogin from "./Pages/MrLogin";
@@ -13,13 +12,13 @@ import AdminLogin from "./Pages/admin/AdminLogin";
 import AdminProtectedRoute from "./Pages/admin/AdminProtectedRoute";
 import DoctorTemplates from "./Pages/DoctorTemplates";
 import DoctorGenerations from "./Pages/DoctorGenerations";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 function App() {
   return (
     <Routes>
       <Route path="/qr/:token" element={<QRScan />} />
-      <Route path="/register-doctor" element={<MrForm />} />
+      <Route path="/register-doctor" element={<Navigate to="/mr-login" replace />} />
       <Route path="/doctor" element={<Drcreate />} />
       <Route path="/doctor/templates" element={<DoctorTemplates />} />
       <Route path="/doctor/generations" element={<DoctorGenerations />} />
