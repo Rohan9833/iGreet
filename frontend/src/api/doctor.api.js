@@ -71,35 +71,6 @@ const getMrAuthHeaders = () => {
 const getAuthenticatedHeaders = () => getMrAuthHeaders();
 
 /**
- * Register doctor and bind QR to the current browser/device.
- */
-export const registerDoctor = async (doctorData) => {
-  const response = await fetch(`${API_BASE_URL}/api/generations/register`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...API_HEADERS,
-      ...getAuthenticatedHeaders(),
-    },
-    body: JSON.stringify(doctorData),
-  });
-
-  let data;
-
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error("The server returned an invalid response.");
-  }
-
-  if (!response.ok || !data?.success) {
-    throw new Error(data?.message || "Unable to register the doctor.");
-  }
-
-  return data;
-};
-
-/**
  * Get doctor information for a QR token.
  *
  * If the QR is already assigned, backend may require
