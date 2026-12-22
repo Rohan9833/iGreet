@@ -12,12 +12,45 @@ const API_HEADERS = {
  * This token must remain the same for the lifetime of this device/browser.
  * The MR approval is bound to this exact token.
  */
+const createDeviceToken = () => {
+  // crypto.randomUUID() is restricted to secure contexts. Local network
+  // testing over http://192.168.x.x may not expose it.
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  // getRandomValues() also works on ordinary HTTP origins in supported browsers.
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+
+    // Set the UUID v4 version and RFC 4122 variant bits.
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+    const hex = Array.from(bytes, (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+
+    return [
+      hex.slice(0, 8),
+      hex.slice(8, 12),
+      hex.slice(12, 16),
+      hex.slice(16, 20),
+      hex.slice(20),
+    ].join("-");
+  }
+
+  throw new Error(
+    "This browser cannot create a secure device ID. Please use an updated browser.",
+  );
+};
+
 const getDeviceToken = () => {
   let deviceToken = localStorage.getItem("device_token");
 
   if (!deviceToken) {
-    deviceToken = crypto.randomUUID();
-
+    deviceToken = createDeviceToken();
     localStorage.setItem("device_token", deviceToken);
   }
 
