@@ -68,66 +68,7 @@ const getMrAuthHeaders = () => {
  * - minimum 32 characters
  * - maximum 256 characters
  */
-const getDeviceToken = () => {
-  const STORAGE_KEY = "igreet_device_token";
-
-  // MR login binds this exact credential to the QR on the backend.
-  // Never generate a replacement after MR login, or device verification will fail.
-
-  let deviceToken = localStorage.getItem(STORAGE_KEY);
-
-  // Migrate the token key used by earlier MR-login builds so existing
-  // registered browsers keep the exact credential already bound to the QR.
-  if (!deviceToken) {
-    deviceToken = localStorage.getItem("device_token");
-    if (deviceToken) localStorage.setItem(STORAGE_KEY, deviceToken);
-  }
-
-  if (
-    typeof deviceToken === "string" &&
-    deviceToken.length >= 32 &&
-    deviceToken.length <= 256
-  ) {
-    return deviceToken;
-  }
-
-  /*
-   * Generate a strong random browser credential.
-   */
-  if (window.crypto?.randomUUID) {
-    deviceToken = `${window.crypto.randomUUID()}-${window.crypto.randomUUID()}`;
-  } else if (window.crypto?.getRandomValues) {
-    const bytes = new Uint8Array(32);
-    window.crypto.getRandomValues(bytes);
-
-    deviceToken = Array.from(bytes)
-      .map((byte) => byte.toString(16).padStart(2, "0"))
-      .join("");
-  } else {
-    /*
-     * Fallback for older browsers.
-     */
-    deviceToken =
-      `${Date.now()}-${Math.random()}-${Math.random()}-${Math.random()}`
-        .replace(/\./g, "");
-  }
-
-  localStorage.setItem(STORAGE_KEY, deviceToken);
-
-  return deviceToken;
-};
-
-/**
- * Headers for requests that require:
- * - MR authentication
- * - device credential
- */
-const getAuthenticatedHeaders = () => {
-  return {
-    ...getMrAuthHeaders(),
-    "X-Device-Token": getDeviceToken(),
-  };
-};
+const getAuthenticatedHeaders = () => getMrAuthHeaders();
 
 /**
  * Register doctor and bind QR to the current browser/device.
