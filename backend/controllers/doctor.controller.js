@@ -13,6 +13,7 @@ const getOwnedQr = async (req, res) => {
     return null;
   }
   const qrToken = req.body?.qrToken || req.params?.token || req.query?.qrToken;
+  if (!qrToken) return null;
   const qr = await QR.findOne({ token: qrToken });
   if (!qr) {
     res.status(404).json({ success: false, message: "QR code not found." });
@@ -41,12 +42,12 @@ const createGeneration = async (req, res, next) => {
   let chargedOwner = null;
   try {
     const { qrToken, template, receiverName, senderName = "" } = req.body;
-    if (!qrToken || !template || !receiverName || !req.file) {
-      return res.status(400).json({ success: false, message: "qrToken, template, receiverName and generated card file are required." });
+    if (!template || !receiverName || !req.file) {
+      return res.status(400).json({ success: false, message: "template, receiverName and generated card file are required." });
     }
-    const qr = await getOwnedQr(req, res);
-    if (!qr) return;
-    chargedOwner = await chargeQrGenerationOwner(qr, GENERATION_CREDIT_COST);
+    const qr = qrToken ? await getOwnedQr(req, res) : null;
+    if (qrToken && !qr) return;
+    chargedOwner = await chargeQrGenerationOwner(qr, GENERATION_CREDIT_COST, req.mr._id);
     const ownerId = chargedOwner.ownerId;
     const directory = path.join(GENERATIONS_STORAGE_ROOT, String(ownerId));
     await fs.mkdir(directory, { recursive: true });
@@ -54,7 +55,7 @@ const createGeneration = async (req, res, next) => {
     storedFilePath = path.join(directory, filename);
     await fs.writeFile(storedFilePath, req.file.buffer);
     const generation = await Generation.create({
-      mr: ownerId, qr: qr._id, type: "greeting-card", template,
+      mr: ownerId, ...(qr ? { qr: qr._id } : {}), type: "greeting-card", template,
       creditsUsed: GENERATION_CREDIT_COST, status: "completed",
       outputUrl: `/generations/${ownerId}/${filename}`,
       metadata: { receiverName, senderName, mimeType: req.file.mimetype, fileSize: req.file.size },
@@ -115,4 +116,14 @@ const getDoctorGenerationsByQRToken = async (req, res, next) => {
   } catch (error) { return next(error); }
 };
 
-module.exports = { getDoctorByQRToken, createGeneration, getDoctorGenerationsByQRToken, getGenerationFile, downloadGenerationFile };
+const getCurrentMr = async (req, res) => res.json({ success: true, mr: req.mr, doctor: { doctorName: req.mr.mrName, credits: req.mr.credits ?? 0, status: "active" } });
+
+const getMyGenerations = async (req, res, next) => {
+  try {
+    if (!req.mr) return res.status(401).json({ success: false, message: "MR login is required." });
+    const generations = await Generation.find({ mr: req.mr._id }).sort({ createdAt: -1 }).limit(200).select("type template creditsUsed status outputUrl metadata createdAt updatedAt").lean();
+    return res.json({ success: true, count: generations.length, generations });
+  } catch (error) { return next(error); }
+};
+
+module.exports = { getDoctorByQRToken, getCurrentMr, getMyGenerations, createGeneration, getDoctorGenerationsByQRToken, getGenerationFile, downloadGenerationFile };
