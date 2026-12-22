@@ -48,9 +48,10 @@ export default function MrLogin() {
       await loginMr({
         mrId: mrId.trim(),
         mrPassword,
+        qrToken,
       });
 
-      navigate(`/register-doctor?qrToken=${encodeURIComponent(qrToken)}`, {
+      navigate(`/mr?qrToken=${encodeURIComponent(qrToken)}`, {
         replace: true,
       });
     } catch (requestError) {
