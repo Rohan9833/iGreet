@@ -31,7 +31,7 @@ const getDoctorByQRToken = async (req, res, next) => {
     return res.json({ success: true, qr: {
       id: qr._id, code: qr.code, token: qr.token, status: qr.status,
       assignedAt: qr.assignedAt, assignedByMr: req.mr,
-    }, mr: req.mr });
+    }, mr: req.mr, doctor: { doctorName: req.mr.mrName, credits: req.mr.credits, status: "active" } });
   } catch (error) { return next(error); }
 };
 
