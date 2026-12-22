@@ -94,8 +94,8 @@ app.use(
 );
 
 app.use("/api/qr", qrRoutes);
-app.use("/api/doctors", doctorRoutes);
-app.use("/api/doctor-videos", doctorVideoRoutes);
+app.use("/api/generations", doctorRoutes);
+app.use("/api/generation-videos", doctorVideoRoutes);
 app.use("/api/hierarchy", upload.single("file"), hierarchyRoutes);
 app.use("/api/mr-auth", mrAuthRoutes);
 app.use("/api/admin-auth", adminAuthRoutes);
