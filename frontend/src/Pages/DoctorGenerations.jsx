@@ -6,6 +6,8 @@ import {
   fetchGenerationBlobUrl,
   getDoctorByQRToken,
   getDoctorGenerationsByQRToken,
+  getCurrentMr,
+  getMyGenerations,
 } from "../api/doctor.api";
 
 const TEMPLATE_NAMES = {
@@ -71,20 +73,14 @@ export default function DoctorGenerations() {
   }, [generationImageUrls]);
 
   useEffect(() => {
-    if (!qrToken) {
-      setError("No QR code was provided.");
-      setLoading(false);
-      return;
-    }
-
     const load = async () => {
       try {
         const [doctorData, generationData] = await Promise.all([
-          getDoctorByQRToken(qrToken),
-          getDoctorGenerationsByQRToken(qrToken),
+          qrToken ? getDoctorByQRToken(qrToken) : getCurrentMr(),
+          qrToken ? getDoctorGenerationsByQRToken(qrToken) : getMyGenerations(),
         ]);
 
-        setDoctor(doctorData.doctor);
+        setDoctor(doctorData.doctor || { doctorName: doctorData.mr?.mrName, credits: doctorData.mr?.credits });
         const nextGenerations = generationData.generations || [];
         setGenerations(nextGenerations);
 
