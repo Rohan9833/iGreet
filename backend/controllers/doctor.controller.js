@@ -12,7 +12,8 @@ const getOwnedQr = async (req, res) => {
     res.status(401).json({ success: false, message: "MR login is required." });
     return null;
   }
-  const qr = await QR.findOne({ token: req.body.qrToken || req.params.token || req.query.qrToken });
+  const qrToken = req.body?.qrToken || req.params?.token || req.query?.qrToken;
+  const qr = await QR.findOne({ token: qrToken });
   if (!qr) {
     res.status(404).json({ success: false, message: "QR code not found." });
     return null;
