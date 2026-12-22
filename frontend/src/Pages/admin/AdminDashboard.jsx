@@ -115,7 +115,6 @@ export default function AdminDashboard() {
               ["MR network", stats?.totalMRs ?? "—", UsersRound],
               ["Generations", stats?.totalGenerations ?? "—", BarChartIcon],
               ["Credits used", stats?.creditsUsed ?? "—", CreditCard],
-              
             ].map(([label, value, Icon]) => (
               <div key={label} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
                 <Icon className="h-4 w-4 text-slate-500" />
