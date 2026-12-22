@@ -115,7 +115,7 @@ export const createDoctorGeneration = async ({
 }) => {
   const formData = new FormData();
 
-  formData.append("qrToken", qrToken);
+  if (qrToken) formData.append("qrToken", qrToken);
   formData.append("template", template);
   formData.append("receiverName", receiverName);
   formData.append("senderName", senderName);
