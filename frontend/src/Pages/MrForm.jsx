@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { registerDoctor } from "../api/doctor.api";
 import {
   UserRound,
@@ -101,7 +101,6 @@ const FormField = ({
 /* -------------------- Main Component -------------------- */
 
 export default function MrForm() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const qrToken = searchParams.get("qrToken") || "";
