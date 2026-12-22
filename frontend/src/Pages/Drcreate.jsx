@@ -1160,7 +1160,7 @@ export default function Drcreate() {
         <button
           type="button"
           onClick={() =>
-            navigate(`${isMrMode ? "/mr" : "/doctor"}/templates?qrToken=${encodeURIComponent(qrToken)}`)
+            navigate(`${isMrMode ? "/mr" : "/mr"}/templates?qrToken=${encodeURIComponent(qrToken)}`)
           }
           className="group relative -mt-4 flex min-h-[80px] w-full items-center gap-1 overflow-hidden rounded-[15px] border border-orange-100 bg-[#fff4e9] px-2.5 text-left transition active:scale-[0.99]"
         >
@@ -1183,7 +1183,7 @@ export default function Drcreate() {
           type="button"
           onClick={() =>
             navigate(
-              `/doctor/generations?qrToken=${encodeURIComponent(qrToken)}`,
+              `/mr/generations?qrToken=${encodeURIComponent(qrToken)}`,
             )
           }
           className="group relative mt-2.5 flex min-h-[100px] w-full items-center gap-1 overflow-hidden rounded-[15px] border border-blue-100 bg-[#f1f6ff] px-2.5 text-left transition active:scale-[0.99]"
@@ -1240,7 +1240,7 @@ export default function Drcreate() {
               type="button"
               onClick={() =>
                 navigate(
-                  `/doctor/templates?qrToken=${encodeURIComponent(qrToken)}`,
+                  `/mr/templates?qrToken=${encodeURIComponent(qrToken)}`,
                 )
               }
               className="flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff1e5] px-2.5 py-1.5 text-[10px] font-medium text-orange-500"
@@ -1374,7 +1374,7 @@ export default function Drcreate() {
             });
 
             setActiveTemplate(null);
-            navigate(`/doctor?qrToken=${encodeURIComponent(qrToken)}`, {
+            navigate(`/mr?qrToken=${encodeURIComponent(qrToken)}`, {
               replace: true,
             });
 
@@ -1384,7 +1384,7 @@ export default function Drcreate() {
           }}
           onClose={() => {
             setActiveTemplate(null);
-            navigate(`/doctor?qrToken=${encodeURIComponent(qrToken)}`, {
+            navigate(`/mr?qrToken=${encodeURIComponent(qrToken)}`, {
               replace: true,
             });
           }}
@@ -1429,7 +1429,7 @@ export default function Drcreate() {
             });
 
             setActiveTemplate(null);
-            navigate(`/doctor?qrToken=${encodeURIComponent(qrToken)}`, {
+            navigate(`/mr?qrToken=${encodeURIComponent(qrToken)}`, {
               replace: true,
             });
 
@@ -1439,7 +1439,7 @@ export default function Drcreate() {
           }}
           onClose={() => {
             setActiveTemplate(null);
-            navigate(`/doctor?qrToken=${encodeURIComponent(qrToken)}`, {
+            navigate(`/mr?qrToken=${encodeURIComponent(qrToken)}`, {
               replace: true,
             });
           }}
@@ -1457,7 +1457,7 @@ export default function Drcreate() {
           }
           onClose={() => {
             setActiveTemplate(null);
-            navigate(`/doctor?qrToken=${encodeURIComponent(qrToken)}`, {
+            navigate(`/mr?qrToken=${encodeURIComponent(qrToken)}`, {
               replace: true,
             });
           }}
