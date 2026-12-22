@@ -768,7 +768,7 @@ const TemplateModal = ({
         const latest = await getDoctorByQRToken(qrToken);
         onGenerated?.(latest.doctor?.credits ?? data.credits);
       } catch (refreshError) {
-        console.warn("Unable to refresh doctor credits:", refreshError);
+        console.warn("Unable to refresh MR credits:", refreshError);
       }
 
       setSent(true);
@@ -1073,7 +1073,7 @@ export default function Drcreate() {
       try {
         const data = await getDoctorByQRToken(qrToken);
         if (data.qr.status !== "assigned" || !data.doctor) {
-          throw new Error("This QR code is not assigned to a doctor.");
+          throw new Error("This QR code is not assigned to your MR account.");
         }
         setDoctor(data.doctor);
 
