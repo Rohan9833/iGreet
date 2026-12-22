@@ -99,7 +99,7 @@ const TEMPLATES = [
 export default function DoctorTemplates() {
   const navigate = useNavigate();
   const location = useLocation();
-  const basePath = location.pathname.startsWith("/mr") ? "/mr" : "/doctor";
+  const basePath = "/mr";
   const [searchParams] = useSearchParams();
 
   const qrToken = searchParams.get("qrToken") || "";
