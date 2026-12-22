@@ -71,6 +71,9 @@ const getMrAuthHeaders = () => {
 const getDeviceToken = () => {
   const STORAGE_KEY = "igreet_device_token";
 
+  // MR login binds this exact credential to the QR on the backend.
+  // Never generate a replacement after MR login, or device verification will fail.
+
   let deviceToken = localStorage.getItem(STORAGE_KEY);
 
   if (
