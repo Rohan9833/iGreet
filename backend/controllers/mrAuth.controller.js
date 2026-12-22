@@ -17,13 +17,6 @@ const loginMr = async (req, res, next) => {
       });
     }
 
-    if (!qrToken) {
-      return res.status(400).json({
-        success: false,
-        message: "QR token is required.",
-      });
-    }
-
     const mr = await MR.findOne({ mrId, role: "mr" });
 
     if (!mr || mr.mrPassword !== mrPassword) {
@@ -33,24 +26,28 @@ const loginMr = async (req, res, next) => {
       });
     }
 
-    const qr = await QR.findOneAndUpdate(
-      { token: qrToken, status: "unassigned", assignedByMr: null },
-      { $set: { status: "assigned", assignedByMr: mr._id, assignedAt: new Date() } },
-      { new: true },
-    );
-
-    let assignedQr = qr;
-    if (!assignedQr) {
-      assignedQr = await QR.findOne({ token: qrToken });
+    let assignedQr = null;
+    if (qrToken) {
+      const qr = await QR.findOneAndUpdate(
+        { token: qrToken, status: "unassigned", assignedByMr: null },
+        { $set: { status: "assigned", assignedByMr: mr._id, assignedAt: new Date() } },
+        { new: true },
+      );
+  
+      let assignedQr = qr;
       if (!assignedQr) {
-        return res.status(404).json({ success: false, message: "QR code not found." });
+        assignedQr = await QR.findOne({ token: qrToken });
+        if (!assignedQr) {
+          return res.status(404).json({ success: false, message: "QR code not found." });
+        }
+        if (assignedQr.status === "disabled") {
+          return res.status(403).json({ success: false, message: "This QR code has been disabled." });
+        }
+        if (String(assignedQr.assignedByMr || "") !== String(mr._id)) {
+          return res.status(409).json({ success: false, message: "This QR code is already assigned to another MR." });
+        }
       }
-      if (assignedQr.status === "disabled") {
-        return res.status(403).json({ success: false, message: "This QR code has been disabled." });
-      }
-      if (String(assignedQr.assignedByMr || "") !== String(mr._id)) {
-        return res.status(409).json({ success: false, message: "This QR code is already assigned to another MR." });
-      }
+  
     }
 
     if (mr.credits == null) {
@@ -64,11 +61,11 @@ const loginMr = async (req, res, next) => {
       success: true,
       message: "MR login successful.",
       token,
-      qr: {
+      qr: assignedQr ? {
         id: assignedQr._id,
         token: assignedQr.token,
         status: assignedQr.status,
-      },
+      } : null,
       mr: {
         id: mr._id,
         mrId: mr.mrId,
