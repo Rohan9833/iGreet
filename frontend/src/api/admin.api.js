@@ -3,64 +3,7 @@ const getAdminAuthHeaders = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
-const isLocalHost = (hostname) => {
-  if (!hostname) return false;
-
-  if (
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname === "::1"
-  ) {
-    return true;
-  }
-
-  if (hostname.startsWith("10.")) return true;
-  if (hostname.startsWith("192.168.")) return true;
-
-  const parts = hostname.split(".");
-
-  if (parts.length === 4 && parts[0] === "172") {
-    const secondPart = Number(parts[1]);
-    return secondPart >= 16 && secondPart <= 31;
-  }
-
-  return false;
-};
-
-const getApiBaseUrl = () => {
-  if (typeof window !== "undefined") {
-    const { protocol, hostname } = window.location;
-
-    // During local Vite development, talk directly to the local backend.
-    // This avoids routing browser API calls through an ngrok tunnel and
-    // prevents the ngrok browser-warning/CORS layer from breaking requests.
-    if (import.meta.env.DEV && isLocalHost(hostname)) {
-      return `${protocol}//${hostname}:5000`;
-    }
-  }
-
-  const configuredUrl = import.meta.env.VITE_API_URL?.trim();
-
-  if (configuredUrl) {
-    return configuredUrl.replace(/\/$/, "");
-  }
-
-  if (typeof window !== "undefined") {
-    const { protocol, hostname } = window.location;
-    return `${protocol}//${hostname}:5000`;
-  }
-
-  return "http://localhost:5000";
-};
-
-export const API_BASE_URL = getApiBaseUrl();
-
-const API_HEADERS = {
-  Accept: "application/json",
-  ...(API_BASE_URL.includes("ngrok")
-    ? { "ngrok-skip-browser-warning": "true" }
-    : {}),
-};
+export const API_BASE_URL = import.meta.env.VITE_API_URL.replace(/\/$/, "");
 
 const request = async (path, options = {}) => {
   let response;
@@ -69,7 +12,7 @@ const request = async (path, options = {}) => {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       headers: {
-        ...API_HEADERS,
+        Accept: "application/json",
         ...getAdminAuthHeaders(),
         ...(options.headers || {}),
       },
@@ -112,17 +55,13 @@ const getFileNameFromUrl = (imageUrl) => {
 
 export const getQrImageUrl = (imageUrl) => {
   const fileName = getFileNameFromUrl(imageUrl);
-
   if (!fileName) return "";
-
   return `${API_BASE_URL}/qrcodes/${encodeURIComponent(fileName)}`;
 };
 
 export const getQrDownloadUrl = (imageUrl) => {
   const fileName = getFileNameFromUrl(imageUrl);
-
   if (!fileName) return "";
-
   return `${API_BASE_URL}/qrcodes/download/${encodeURIComponent(fileName)}`;
 };
 
@@ -188,6 +127,7 @@ export const getAdminMRs = async (search = "", page = 1, limit = 25) => {
     },
   };
 };
+
 export const getAdminGenerations = async (search = "") => {
   const query = search ? `?search=${encodeURIComponent(search)}` : "";
   const data = await request(`/api/admin/generations${query}`);
