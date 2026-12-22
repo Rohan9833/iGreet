@@ -2,6 +2,7 @@ import "./App.css";
 import Drcreate from "./Pages/Drcreate";
 import QRScan from "./Pages/QRScan";
 import MrLogin from "./Pages/MrLogin";
+import MrWorkspace from "./Pages/MrWorkspace";
 import AdminLayout from "./Pages/admin/AdminLayout";
 import AdminDashboard from "./Pages/admin/AdminDashboard";
 import AdminQRCodes from "./Pages/admin/AdminQRCodes";
@@ -23,6 +24,7 @@ function App() {
       <Route path="/doctor/templates" element={<DoctorTemplates />} />
       <Route path="/doctor/generations" element={<DoctorGenerations />} />
       <Route path="/mr-login" element={<MrLogin />} />
+      <Route path="/mr" element={<MrWorkspace />} />
 
       <Route path="/admin-login" element={<AdminLogin />} />
 
