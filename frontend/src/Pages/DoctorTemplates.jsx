@@ -5,7 +5,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   getEpilepsyVideoPreviewUrl,
@@ -98,6 +98,8 @@ const TEMPLATES = [
 
 export default function DoctorTemplates() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const basePath = location.pathname.startsWith("/mr") ? "/mr" : "/doctor";
   const [searchParams] = useSearchParams();
 
   const qrToken = searchParams.get("qrToken") || "";
@@ -107,7 +109,7 @@ export default function DoctorTemplates() {
 
   const openTemplate = (templateId) => {
     navigate(
-      `/doctor?qrToken=${encodeURIComponent(
+      `${basePath}?qrToken=${encodeURIComponent(
         qrToken,
       )}&template=${encodeURIComponent(templateId)}`,
     );
@@ -162,7 +164,7 @@ export default function DoctorTemplates() {
         <button
           type="button"
           onClick={() =>
-            navigate(`/doctor?qrToken=${encodeURIComponent(qrToken)}`)
+            navigate(`${basePath}?qrToken=${encodeURIComponent(qrToken)}`)
           }
           className="mb-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[13px] font-semibold text-[#52627a] shadow-sm ring-1 ring-slate-100 transition hover:bg-slate-50"
         >
