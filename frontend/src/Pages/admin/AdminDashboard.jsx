@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CheckCircle2, CircleDashed, CreditCard, QrCode, Stethoscope, UsersRound } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, CircleDashed, CreditCard, QrCode, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getAdminDashboard, getQrImageUrl } from "../../api/admin.api";
 
@@ -43,8 +43,8 @@ export default function AdminDashboard() {
         <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-orange-500/10" />
         <div className="relative max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-orange-300">MediGreetings Control Center</p>
-          <h2 className="mt-3 text-2xl font-bold tracking-[-0.6px] sm:text-3xl">Manage your QR and doctor network</h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">Monitor QR assignments, doctors, MRs and content activity from one place.</p>
+          <h2 className="mt-3 text-2xl font-bold tracking-[-0.6px] sm:text-3xl">Manage QR codes and MR access</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">Monitor QR assignments, MR accounts and generation activity from one place.</p>
           <Link to="/admin/qr-codes" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-400">
             Manage QR codes <ArrowUpRight className="h-4 w-4" />
           </Link>
@@ -55,9 +55,9 @@ export default function AdminDashboard() {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total QR codes" value={stats?.totalQRCodes ?? "—"} helper="Generated QR inventory" icon={QrCode} iconClass="bg-orange-50 text-orange-500" />
-        <StatCard label="Assigned" value={stats?.assignedQRCodes ?? "—"} helper="Currently linked to doctors" icon={CheckCircle2} iconClass="bg-emerald-50 text-emerald-600" />
-        <StatCard label="Available" value={stats?.availableQRCodes ?? "—"} helper="Ready for a new doctor" icon={CircleDashed} iconClass="bg-blue-50 text-blue-600" />
-        <StatCard label="Doctors" value={stats?.totalDoctors ?? "—"} helper="Doctors in the system" icon={Stethoscope} iconClass="bg-violet-50 text-violet-600" />
+        <StatCard label="Assigned" value={stats?.assignedQRCodes ?? "—"} helper="Currently assigned to MRs" icon={CheckCircle2} iconClass="bg-emerald-50 text-emerald-600" />
+        <StatCard label="Available" value={stats?.availableQRCodes ?? "—"} helper="Ready for an MR to claim" icon={CircleDashed} iconClass="bg-blue-50 text-blue-600" />
+        <StatCard label="MR accounts" value={stats?.totalMRs ?? "—"} helper="Registered MR accounts" icon={UsersRound} iconClass="bg-violet-50 text-violet-600" />
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[1.4fr_0.6fr]">
@@ -96,7 +96,7 @@ export default function AdminDashboard() {
 
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-slate-700">{qr.code}</p>
-                      <p className="truncate text-xs text-slate-400">{qr.doctor?.doctorName || "Not assigned"}</p>
+                      <p className="truncate text-xs text-slate-400">{qr.assignedByMr?.mrName || "Not assigned"}</p>
                     </div>
                   </div>
                   <span className={qr.status === "assigned" ? "rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-600" : "rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500"}>
@@ -115,7 +115,7 @@ export default function AdminDashboard() {
               ["MR network", stats?.totalMRs ?? "—", UsersRound],
               ["Generations", stats?.totalGenerations ?? "—", BarChartIcon],
               ["Credits used", stats?.creditsUsed ?? "—", CreditCard],
-              ["Active doctors", stats?.activeDoctors ?? "—", Stethoscope],
+              
             ].map(([label, value, Icon]) => (
               <div key={label} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
                 <Icon className="h-4 w-4 text-slate-500" />
