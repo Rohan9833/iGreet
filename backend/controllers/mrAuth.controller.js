@@ -2,8 +2,6 @@ const MR = require("../models/MR");
 const QR = require("../models/QR");
 const {
   createMrToken,
-  createDeviceToken,
-  hashDeviceToken,
 } = require("../middleware/mrAuth");
 
 const loginMr = async (req, res, next) => {
@@ -35,9 +33,6 @@ const loginMr = async (req, res, next) => {
       });
     }
 
-    // Create one device token and use the same token for QR binding and response.
-    const deviceToken = createDeviceToken();
-
     const qr = await QR.findOneAndUpdate(
       { token: qrToken, status: "unassigned" },
       {
@@ -45,8 +40,6 @@ const loginMr = async (req, res, next) => {
           status: "assigned",
           assignedByMr: mr._id,
           assignedAt: new Date(),
-          "deviceBinding.tokenHash": hashDeviceToken(deviceToken),
-          "deviceBinding.boundAt": new Date(),
         },
       },
       { new: true },
@@ -79,7 +72,6 @@ const loginMr = async (req, res, next) => {
       success: true,
       message: "MR login successful.",
       token,
-      deviceToken,
       qr: {
         id: qr._id,
         token: qr.token,
