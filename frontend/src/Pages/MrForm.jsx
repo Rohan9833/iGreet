@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { registerDoctor } from "../api/doctor.api";
 import {
   UserRound,
@@ -101,7 +101,6 @@ const FormField = ({
 /* -------------------- Main Component -------------------- */
 
 export default function MrForm() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const qrToken = searchParams.get("qrToken") || "";
@@ -119,6 +118,7 @@ export default function MrForm() {
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [registrationComplete, setRegistrationComplete] = useState(false);
 
   /* -------------------- Generic Change Handler -------------------- */
 
@@ -233,9 +233,8 @@ export default function MrForm() {
 
       await registerDoctor(payload);
 
-      navigate(`/doctor?qrToken=${encodeURIComponent(qrToken)}`, {
-        replace: true,
-      });
+      // Keep the MR on the MR registration flow. Do not open the doctor dashboard.
+      setRegistrationComplete(true);
     } catch (error) {
       console.error("Doctor registration error:", error);
 
@@ -298,6 +297,20 @@ export default function MrForm() {
           </p>
         </div>
 
+        {registrationComplete ? (
+          <div className="rounded-[18px] border border-green-100 bg-green-50 px-5 py-8 text-center sm:px-8 sm:py-10">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-600">
+              <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            </div>
+            <h2 className="mt-4 text-xl font-bold text-[#11233d] sm:text-2xl">Doctor registered successfully</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
+              The QR code has been assigned to the doctor. You are still signed in as the MR.
+            </p>
+          </div>
+        ) : (
+        <>
         {/* Form */}
         <form
           onSubmit={handleSubmit}
@@ -503,6 +516,8 @@ export default function MrForm() {
             )}
           </button>
         </form>
+        </>
+        )}
       </section>
     </main>
   );
