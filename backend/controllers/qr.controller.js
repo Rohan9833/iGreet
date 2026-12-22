@@ -221,7 +221,51 @@ const getQRByToken = async (req, res, next) => {
 const { verifyApprovalToken, storePendingAndNotify } = require("../middleware/mrAuth");
 const MR = require("../models/MR");
 
-const approveDevice = async (req, res, next) => {
+// A GET request must never consume the one-time approval token.
+// Email security scanners commonly open links automatically, so GET only
+// renders a confirmation page. The MR must explicitly submit the POST form.
+const approveDevice = async (req, res) => {
+  const { approvalToken } = req.params;
+
+  if (!approvalToken) {
+    return res.status(400).send("Approval token is missing.");
+  }
+
+  const action = `/api/qr/approve-device/${encodeURIComponent(approvalToken)}`;
+
+  return res.status(200).type("html").send(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Approve device access - iGreet</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f8fafb; font-family: Arial, sans-serif; color: #11233d; }
+    main { width: 100%; max-width: 440px; padding: 36px 28px; border-radius: 20px; background: #fff; text-align: center; box-shadow: 0 20px 60px rgba(24,45,69,.10); }
+    .mark { width: 56px; height: 56px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 50%; background: #fff3e8; color: #f28c28; font-size: 28px; }
+    h1 { margin: 0 0 12px; font-size: 23px; }
+    p { margin: 0; color: #64748b; line-height: 1.6; font-size: 14px; }
+    button { width: 100%; margin-top: 26px; padding: 14px 20px; border: 0; border-radius: 11px; background: #f28c28; color: white; font-size: 15px; font-weight: 700; cursor: pointer; }
+    button:hover { background: #df7c1c; }
+    .note { margin-top: 16px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark">✓</div>
+    <h1>Approve new device?</h1>
+    <p>A new browser or device is requesting access to the doctor dashboard linked to this QR code. Approving it will transfer access to that device.</p>
+    <form method="POST" action="${action}">
+      <button type="submit">Approve New Device</button>
+    </form>
+    <p class="note">This request can be approved only once. If you did not request it, close this page.</p>
+  </main>
+</body>
+</html>`);
+};
+
+const confirmDeviceApproval = async (req, res) => {
   try {
     const { approvalToken } = req.params;
 
@@ -241,10 +285,14 @@ const approveDevice = async (req, res, next) => {
         .send("This approval link is invalid or has already been used.");
     }
 
-    const { requestedAt, tokenHash } = qr.pendingDeviceRequest;
+    const { requestedAt, tokenHash } = qr.pendingDeviceRequest || {};
+
+    if (!requestedAt || !tokenHash) {
+      return res.status(410).send("This approval request is no longer valid. Please request access again.");
+    }
 
     const isExpired =
-      Date.now() - requestedAt.getTime() > 24 * 60 * 60 * 1000; // 24 hours
+      Date.now() - new Date(requestedAt).getTime() > 24 * 60 * 60 * 1000;
     if (isExpired) {
       return res
         .status(410)
@@ -273,16 +321,33 @@ const approveDevice = async (req, res, next) => {
 
     await qr.save();
 
-    return res.send(
-      "Success! The new device has been approved. You can now use it to access the QR code's features.",
-    );
+    return res.status(200).type("html").send(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Device approved - iGreet</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f8fafb; font-family: Arial, sans-serif; color: #11233d; }
+    main { width: 100%; max-width: 440px; padding: 36px 28px; border-radius: 20px; background: #fff; text-align: center; box-shadow: 0 20px 60px rgba(24,45,69,.10); }
+    .mark { width: 56px; height: 56px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 50%; background: #ecfdf5; color: #16a34a; font-size: 28px; }
+    h1 { margin: 0 0 12px; font-size: 23px; }
+    p { margin: 0; color: #64748b; line-height: 1.6; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark">✓</div>
+    <h1>Device approved successfully</h1>
+    <p>The new device can now access this QR code. Return to that device and try again.</p>
+  </main>
+</body>
+</html>`);
   } catch (error) {
     console.error("Device approval failed:", error);
     return res
       .status(500)
-      .send(
-        "An unexpected error occurred during device approval. Please try again later.",
-      );
+      .send("An unexpected error occurred during device approval. Please try again later.");
   }
 };
 
@@ -325,5 +390,6 @@ module.exports = {
   listQRCodes,
   getQRByToken,
   approveDevice,
+  confirmDeviceApproval,
   requestApproval,
 };
