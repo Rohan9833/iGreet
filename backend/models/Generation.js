@@ -5,7 +5,8 @@ const generationSchema = new mongoose.Schema(
     doctor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Doctor",
-      required: true,
+      required: false,
+      default: null,
       index: true,
     },
     mr: {
