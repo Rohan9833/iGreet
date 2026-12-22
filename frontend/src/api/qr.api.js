@@ -47,13 +47,32 @@ const createDeviceToken = () => {
 };
 
 const getDeviceToken = () => {
-  let deviceToken = localStorage.getItem("device_token");
+  // QR verification and doctor API requests must use the same browser
+  // credential; otherwise the approved hash will never match on /doctor.
+  const STORAGE_KEY = "igreet_device_token";
+  let deviceToken = localStorage.getItem(STORAGE_KEY);
 
-  if (!deviceToken) {
-    deviceToken = createDeviceToken();
-    localStorage.setItem("device_token", deviceToken);
+  if (
+    typeof deviceToken === "string" &&
+    deviceToken.length >= 32 &&
+    deviceToken.length <= 256
+  ) {
+    return deviceToken;
   }
 
+  // Migrate the older QR-only key if it exists.
+  const legacyToken = localStorage.getItem("device_token");
+  if (
+    typeof legacyToken === "string" &&
+    legacyToken.length >= 32 &&
+    legacyToken.length <= 256
+  ) {
+    localStorage.setItem(STORAGE_KEY, legacyToken);
+    return legacyToken;
+  }
+
+  deviceToken = createDeviceToken();
+  localStorage.setItem(STORAGE_KEY, deviceToken);
   return deviceToken;
 };
 
