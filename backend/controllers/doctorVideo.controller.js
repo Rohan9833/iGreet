@@ -367,7 +367,6 @@ const generateNashVideo = async (req, res, next) => {
     } = req.body;
 
     if (
-      !qrToken ||
       !name ||
       !qualification ||
       !specialization ||
@@ -376,7 +375,7 @@ const generateNashVideo = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message:
-          "qrToken, name, qualification, specialization and hospital are required.",
+          "name, qualification, specialization and hospital are required.",
       });
     }
 
@@ -388,31 +387,21 @@ const generateNashVideo = async (req, res, next) => {
     }
 
     // Explicitly select the hidden device token hash.
-    const qr = await QR.findOne({ token: qrToken }).select("token status assignedByMr");
+    const qr = qrToken ? await QR.findOne({ token: qrToken }).select("token status assignedByMr") : null;
 
-    if (!qr) {
-      return res.status(404).json({
-        success: false,
-        message: "QR code not found.",
-      });
+    if (qrToken && !qr) {
+      return res.status(404).json({ success: false, message: "QR code not found." });
     }
-
-    if (qr.status === "disabled") {
-      return res.status(403).json({
-        success: false,
-        message: "This QR code is disabled.",
-      });
+    if (qr?.status === "disabled") {
+      return res.status(403).json({ success: false, message: "This QR code is disabled." });
     }
-
-    if (qr.status !== "assigned" || !req.mr || String(qr.assignedByMr) !== String(req.mr._id)) {
-      return res.status(409).json({
-        success: false,
-        message: "This QR code is not assigned.",
-      });
+    if (qrToken && (qr.status !== "assigned" || !req.mr || String(qr.assignedByMr) !== String(req.mr._id))) {
+      return res.status(409).json({ success: false, message: "This QR code is not assigned." });
     }
+    if (!req.mr) return res.status(401).json({ success: false, message: "MR login is required." });
 
     try {
-      chargedOwner = await chargeQrGenerationOwner(qr, VIDEO_CREDIT_COST);
+      chargedOwner = await chargeQrGenerationOwner(qr, VIDEO_CREDIT_COST, req.mr._id);
     } catch (creditError) {
       return res.status(creditError.status || 500).json({
         success: false,
@@ -473,7 +462,7 @@ const generateNashVideo = async (req, res, next) => {
 
     const generation = await Generation.create({
       mr: ownerId,
-      qr: qr._id,
+      ...(qr ? { qr: qr._id } : {}),
       type: "greeting-video",
       template: NASH_TEMPLATE.id,
       creditsUsed: VIDEO_CREDIT_COST,
