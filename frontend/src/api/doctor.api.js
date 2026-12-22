@@ -35,7 +35,7 @@ export const buildMediaUrl = (url) => {
 
 export const getNashVideoPreviewUrl = () =>
   buildMediaUrl(
-    `${API_BASE_URL}/api/doctor-videos/templates/nash/preview`,
+    `${API_BASE_URL}/api/generation-videos/templates/nash/preview`,
   );
 
 export const API_HEADERS = {
@@ -74,7 +74,7 @@ const getAuthenticatedHeaders = () => getMrAuthHeaders();
  * Register doctor and bind QR to the current browser/device.
  */
 export const registerDoctor = async (doctorData) => {
-  const response = await fetch(`${API_BASE_URL}/api/doctors/register`, {
+  const response = await fetch(`${API_BASE_URL}/api/generations/register`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -107,7 +107,7 @@ export const registerDoctor = async (doctorData) => {
  */
 export const getDoctorByQRToken = async (token) => {
   const response = await fetch(
-    `${API_BASE_URL}/api/doctors/by-qr/${encodeURIComponent(token)}?t=${Date.now()}`,
+    `${API_BASE_URL}/api/generations/by-qr/${encodeURIComponent(token)}?t=${Date.now()}`,
     {
       method: "GET",
       headers: {
@@ -153,7 +153,7 @@ export const createDoctorGeneration = async ({
     formData.append("card", cardBlob, `${template}-card.png`);
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/doctors/generate`, {
+  const response = await fetch(`${API_BASE_URL}/api/generations/generate`, {
     method: "POST",
     headers: {
       ...API_HEADERS,
@@ -190,7 +190,7 @@ export const createDoctorGeneration = async ({
  */
 export const getDoctorGenerationsByQRToken = async (token) => {
   const response = await fetch(
-    `${API_BASE_URL}/api/doctors/generations/by-qr/${encodeURIComponent(
+    `${API_BASE_URL}/api/generations/generations/by-qr/${encodeURIComponent(
       token,
     )}?t=${Date.now()}`,
     {
@@ -226,13 +226,13 @@ export const getDoctorGenerationsByQRToken = async (token) => {
         : "",
 
       previewUrl: generation._id
-        ? `${API_BASE_URL}/api/doctors/generations/file/${encodeURIComponent(
+        ? `${API_BASE_URL}/api/generations/generations/file/${encodeURIComponent(
             generation._id,
           )}`
         : "",
 
       downloadUrl: generation._id
-        ? `${API_BASE_URL}/api/doctors/generations/download/${encodeURIComponent(
+        ? `${API_BASE_URL}/api/generations/generations/download/${encodeURIComponent(
             generation._id,
           )}`
         : "",
@@ -297,7 +297,7 @@ export const downloadDoctorGeneration = async (fileUrl, filename) => {
  */
 export const getDoctorVideoTemplate = async () => {
   const response = await fetch(
-    `${API_BASE_URL}/api/doctor-videos/templates?t=${Date.now()}`,
+    `${API_BASE_URL}/api/generation-videos/templates?t=${Date.now()}`,
     {
       method: "GET",
       headers: API_HEADERS,
@@ -321,12 +321,12 @@ export const getDoctorVideoTemplate = async () => {
 
 export const getKidneyVideoPreviewUrl = () =>
   buildMediaUrl(
-    `${API_BASE_URL}/api/doctor-videos/templates/kidney/preview`,
+    `${API_BASE_URL}/api/generation-videos/templates/kidney/preview`,
   );
 
 export const getEpilepsyVideoPreviewUrl = () =>
   buildMediaUrl(
-    `${API_BASE_URL}/api/doctor-videos/templates/epilepsy/preview`,
+    `${API_BASE_URL}/api/generation-videos/templates/epilepsy/preview`,
   );
 
 /**
@@ -357,7 +357,7 @@ export const generateKidneyVideo = async ({
   }
 
   const response = await fetch(
-    `${API_BASE_URL}/api/doctor-videos/templates/kidney/generate`,
+    `${API_BASE_URL}/api/generation-videos/templates/kidney/generate`,
     {
       method: "POST",
       headers: {
@@ -419,7 +419,7 @@ export const generateEpilepsyVideo = async ({
   }
 
   const response = await fetch(
-    `${API_BASE_URL}/api/doctor-videos/templates/epilepsy/generate`,
+    `${API_BASE_URL}/api/generation-videos/templates/epilepsy/generate`,
     {
       method: "POST",
       headers: {
@@ -481,7 +481,7 @@ export const generateNashVideo = async ({
   }
 
   const response = await fetch(
-    `${API_BASE_URL}/api/doctor-videos/templates/nash/generate`,
+    `${API_BASE_URL}/api/generation-videos/templates/nash/generate`,
     {
       method: "POST",
       headers: {
