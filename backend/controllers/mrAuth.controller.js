@@ -57,6 +57,11 @@ const loginMr = async (req, res, next) => {
       return res.status(409).json({ success: false, message: "This QR code has already been assigned or disabled." });
     }
 
+    if (mr.credits == null) {
+      mr.credits = 120;
+      await mr.save();
+    }
+
     const token = createMrToken(mr);
 
     // Temporary device credential for QR binding.
