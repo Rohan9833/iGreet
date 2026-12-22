@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
+import { getLoggedInMr } from "../api/mrAuth.api";
 import {
   createDoctorGeneration,
   getDoctorByQRToken,
@@ -1037,6 +1038,8 @@ const TemplateSelectionModal = ({ template, onContinue, onClose }) => {
 ------------------------------------------------------- */
 export default function Drcreate() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isMrMode = location.pathname.startsWith("/mr");
   const [searchParams] = useSearchParams();
   const qrToken = searchParams.get("qrToken") || "";
   const templateId = searchParams.get("template") || "";
@@ -1049,6 +1052,17 @@ export default function Drcreate() {
   const [videoToast, setVideoToast] = useState(null);
 
   useEffect(() => {
+    if (isMrMode) {
+      const mr = getLoggedInMr();
+      if (!mr) {
+        navigate(`/mr-login?qrToken=${encodeURIComponent(qrToken)}`, { replace: true });
+        return;
+      }
+      setDoctor({ ...mr, doctorName: mr.mrName, credits: mr.credits ?? 120 });
+      setLoadingDoctor(false);
+      return;
+    }
+
     if (!qrToken) {
       setDoctorError("No QR code was provided.");
       setLoadingDoctor(false);
@@ -1078,7 +1092,7 @@ export default function Drcreate() {
     };
 
     loadDoctor();
-  }, [qrToken, templateId]);
+  }, [qrToken, templateId, isMrMode]);
 
   if (loadingDoctor) {
     return (
@@ -1128,7 +1142,7 @@ export default function Drcreate() {
             <p className="text-[15px] font-medium text-[#718198]">Welcome,</p>
             <div className="mt-1 flex items-center gap-1.5">
               <h1 className="text-[23px] font-bold tracking-[-0.7px] leading-tight text-[#10233f]">
-                Dr. {doctor?.doctorName || "Doctor"}
+                {isMrMode ? doctor?.doctorName || "MR" : `Dr. ${doctor?.doctorName || "Doctor"}`}
               </h1>
               {/* <span className="text-[24px]">👋</span> */}
             </div>
@@ -1146,7 +1160,7 @@ export default function Drcreate() {
         <button
           type="button"
           onClick={() =>
-            navigate(`/doctor/templates?qrToken=${encodeURIComponent(qrToken)}`)
+            navigate(`${isMrMode ? "/mr" : "/doctor"}/templates?qrToken=${encodeURIComponent(qrToken)}`)
           }
           className="group relative -mt-4 flex min-h-[80px] w-full items-center gap-1 overflow-hidden rounded-[15px] border border-orange-100 bg-[#fff4e9] px-2.5 text-left transition active:scale-[0.99]"
         >
