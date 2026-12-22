@@ -1,4 +1,5 @@
 const Doctor = require("../models/Doctor");
+const { chargeQrGenerationOwner, refundQrGenerationOwner } = require("../utils/qrGenerationOwner");
 const QR = require("../models/QR");
 const Generation = require("../models/Generation");
 const fs = require("fs");
@@ -354,7 +355,7 @@ const listVideoTemplates = async (req, res, next) => {
 };
 
 const generateNashVideo = async (req, res, next) => {
-  let chargedDoctorId = null;
+  let chargedOwner = null;
   let inputImagePath = null;
   let outputVideoPath = null;
 
@@ -407,57 +408,27 @@ const generateNashVideo = async (req, res, next) => {
       });
     }
 
-    if (qr.status !== "assigned" || !qr.doctor) {
+    if (qr.status !== "assigned") {
       return res.status(409).json({
         success: false,
-        message: "This QR code is not assigned to a doctor.",
+        message: "This QR code is not assigned.",
       });
     }
 
-    if (!(await verifyQRDevice(req, res, qr))) {
-      return;
-    }
+    if (!(await verifyQRDevice(req, res, qr))) return;
 
-    const doctor = await Doctor.findOneAndUpdate(
-      {
-        _id: qr.doctor,
-        status: "active",
-        credits: { $gte: VIDEO_CREDIT_COST },
-      },
-      {
-        $inc: { credits: -VIDEO_CREDIT_COST },
-      },
-      { new: true },
-    );
-
-    if (!doctor) {
-      const currentDoctor = await Doctor.findById(qr.doctor).select(
-        "credits status",
-      );
-
-      if (!currentDoctor) {
-        return res.status(404).json({
-          success: false,
-          message: "Doctor not found.",
-        });
-      }
-
-      if (currentDoctor.status !== "active") {
-        return res.status(403).json({
-          success: false,
-          message: "This doctor account is inactive.",
-        });
-      }
-
-      return res.status(402).json({
+    try {
+      chargedOwner = await chargeQrGenerationOwner(qr, VIDEO_CREDIT_COST);
+    } catch (creditError) {
+      return res.status(creditError.status || 500).json({
         success: false,
-        message: "You do not have enough credits to create this video.",
-        credits: currentDoctor.credits,
-        requiredCredits: VIDEO_CREDIT_COST,
+        message: creditError.message,
+        ...(creditError.credits !== undefined ? { credits: creditError.credits } : {}),
+        ...(creditError.requiredCredits !== undefined ? { requiredCredits: creditError.requiredCredits } : {}),
       });
     }
 
-    chargedDoctorId = doctor._id;
+    const ownerId = chargedOwner.ownerId;
 
     await ensureNashAssets();
 
@@ -466,7 +437,7 @@ const generateNashVideo = async (req, res, next) => {
       "..",
       "storage",
       "video-inputs",
-      String(doctor._id),
+      String(ownerId),
     );
 
     const outputDirectory = path.join(
@@ -504,11 +475,11 @@ const generateNashVideo = async (req, res, next) => {
       outputVideoPath,
     });
 
-    const outputUrl = `/generations/${doctor._id}/${outputFilename}`;
+    const outputUrl = `/generations/${ownerId}/${outputFilename}`;
 
     const generation = await Generation.create({
-      doctor: doctor._id,
-      mr: qr.assignedByMr || null,
+      doctor: chargedOwner.ownerType === "doctor" ? ownerId : null,
+      mr: chargedOwner.ownerType === "mr" ? ownerId : (qr.assignedByMr || null),
       qr: qr._id,
       type: "greeting-video",
       template: NASH_TEMPLATE.id,
@@ -539,7 +510,7 @@ const generateNashVideo = async (req, res, next) => {
         outputUrl: generation.outputUrl,
         createdAt: generation.createdAt,
       },
-      credits: doctor.credits,
+      credits: chargedOwner.credits,
     });
   } catch (error) {
     if (outputVideoPath) {
@@ -550,11 +521,8 @@ const generateNashVideo = async (req, res, next) => {
       await fsp.rm(inputImagePath, { force: true }).catch(() => {});
     }
 
-    if (chargedDoctorId) {
-      await Doctor.updateOne(
-        { _id: chargedDoctorId },
-        { $inc: { credits: VIDEO_CREDIT_COST } },
-      );
+    if (chargedOwner) {
+      await refundQrGenerationOwner(chargedOwner, VIDEO_CREDIT_COST);
     }
 
     if (error.code === "NASH_ASSETS_MISSING") {
