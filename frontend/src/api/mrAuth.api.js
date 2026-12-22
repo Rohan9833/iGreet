@@ -8,14 +8,14 @@ const API_HEADERS = {
 const TOKEN_KEY = "igreet_mr_token";
 const MR_KEY = "igreet_mr_user";
 
-export const loginMr = async ({ mrId, mrPassword }) => {
+export const loginMr = async ({ mrId, mrPassword, qrToken }) => {
   const response = await fetch(`${API_BASE_URL}/api/mr-auth/login`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...API_HEADERS,
     },
-    body: JSON.stringify({ mrId, mrPassword }),
+    body: JSON.stringify({ mrId, mrPassword, qrToken }),
   });
 
   let data;
