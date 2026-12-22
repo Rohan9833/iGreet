@@ -16,9 +16,11 @@ const app = express();
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://192.168.1.6:5173",
+  "http://localhost:5174",
   "https://medigreetings.digilateral.com",
+  "http://192.168.1.4:5173",
+  "http://192.168.1.4:5174",
+
 ];
 
 const upload = multer({
