@@ -172,7 +172,7 @@ export default function AdminQRCodes() {
               <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 <th className="px-5 py-4">QR code</th>
                 <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Doctor</th>
+                <th className="px-5 py-4">MR</th>
                 <th className="px-5 py-4">MR</th>
                 <th className="px-5 py-4">Assigned</th>
                 <th className="px-5 py-4 text-right">Action</th>
@@ -246,7 +246,7 @@ export default function AdminQRCodes() {
                     </td>
 
                     <td className="px-5 py-4 text-sm text-slate-600">
-                      {qr.doctor?.doctorName || "—"}
+                      {qr.assignedByMr?.mrName || "—"}
                     </td>
 
                     <td className="px-5 py-4 text-sm text-slate-600">
@@ -280,7 +280,7 @@ export default function AdminQRCodes() {
                           onClick={async () => {
                             if (
                               !window.confirm(
-                                `Unassign ${qr.code} from ${qr.doctor?.doctorName || "this doctor"}?`,
+                                `Unassign ${qr.code} from ${qr.assignedByMr?.mrName || "this MR"}?`,
                               )
                             ) {
                               return;
@@ -295,7 +295,7 @@ export default function AdminQRCodes() {
                                     ? {
                                         ...item,
                                         status: "unassigned",
-                                        doctor: null,
+                                        MR: null,
                                         assignedByMr: null,
                                         assignedAt: null,
                                       }
