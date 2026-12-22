@@ -1,11 +1,10 @@
-
 const MR = require("../models/MR");
+const QR = require("../models/QR");
 const {
   createMrToken,
   createDeviceToken,
   hashDeviceToken,
 } = require("../middleware/mrAuth");
-const QR = require("../models/QR");
 
 const loginMr = async (req, res, next) => {
   try {
@@ -20,10 +19,14 @@ const loginMr = async (req, res, next) => {
       });
     }
 
-    const mr = await MR.findOne({
-      mrId,
-      role: "mr",
-    });
+    if (!qrToken) {
+      return res.status(400).json({
+        success: false,
+        message: "QR token is required.",
+      });
+    }
+
+    const mr = await MR.findOne({ mrId, role: "mr" });
 
     if (!mr || mr.mrPassword !== mrPassword) {
       return res.status(401).json({
@@ -32,11 +35,9 @@ const loginMr = async (req, res, next) => {
       });
     }
 
-    if (!qrToken) {
-      return res.status(400).json({ success: false, message: "QR token is required." });
-    }
-
+    // Create one device token and use the same token for QR binding and response.
     const deviceToken = createDeviceToken();
+
     const qr = await QR.findOneAndUpdate(
       { token: qrToken, status: "unassigned" },
       {
@@ -53,8 +54,18 @@ const loginMr = async (req, res, next) => {
 
     if (!qr) {
       const existingQr = await QR.findOne({ token: qrToken });
-      if (!existingQr) return res.status(404).json({ success: false, message: "QR code not found." });
-      return res.status(409).json({ success: false, message: "This QR code has already been assigned or disabled." });
+
+      if (!existingQr) {
+        return res.status(404).json({
+          success: false,
+          message: "QR code not found.",
+        });
+      }
+
+      return res.status(409).json({
+        success: false,
+        message: "This QR code has already been assigned or disabled.",
+      });
     }
 
     if (mr.credits == null) {
@@ -64,14 +75,16 @@ const loginMr = async (req, res, next) => {
 
     const token = createMrToken(mr);
 
-    // Temporary device credential for QR binding.
-    const deviceToken = createDeviceToken();
-
     return res.json({
       success: true,
       message: "MR login successful.",
       token,
-      deviceToken,\n      qr: { id: qr._id, token: qr.token, status: qr.status },
+      deviceToken,
+      qr: {
+        id: qr._id,
+        token: qr.token,
+        status: qr.status,
+      },
       mr: {
         id: mr._id,
         mrId: mr.mrId,
@@ -80,7 +93,8 @@ const loginMr = async (req, res, next) => {
         hq: mr.hq,
         region: mr.region,
         zone: mr.zone,
-        role: mr.role,\n        credits: mr.credits ?? 120,
+        role: mr.role,
+        credits: mr.credits ?? 120,
       },
     });
   } catch (error) {
