@@ -166,7 +166,7 @@ export default function DoctorGenerations() {
             <button
               type="button"
               onClick={() =>
-                navigate("/doctor?qrToken=" + encodeURIComponent(qrToken))
+                navigate("/mr?qrToken=" + encodeURIComponent(qrToken))
               }
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[#52627a] hover:bg-slate-200"
               aria-label="Back to dashboard"
@@ -223,7 +223,7 @@ export default function DoctorGenerations() {
               type="button"
               onClick={() =>
                 navigate(
-                  "/doctor/templates?qrToken=" + encodeURIComponent(qrToken),
+                  "/mr/templates?qrToken=" + encodeURIComponent(qrToken),
                 )
               }
               className="mt-5 rounded-full bg-orange-500 px-5 py-2.5 text-[13px] font-semibold text-white"
