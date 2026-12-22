@@ -15,7 +15,7 @@ export const loginMr = async ({ mrId, mrPassword, qrToken }) => {
       "Content-Type": "application/json",
       ...API_HEADERS,
     },
-    body: JSON.stringify({ mrId, mrPassword, qrToken }),
+    body: JSON.stringify({ mrId, mrPassword, ...(qrToken ? { qrToken } : {}) }),
   });
 
   let data;
