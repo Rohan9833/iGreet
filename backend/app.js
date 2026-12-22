@@ -48,18 +48,30 @@ app.use(
   }),
 );
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
 
-      return callback(new Error("CORS blocked for origin: " + origin));
-    },
-    credentials: true,
-  }),
-);
+    return callback(new Error("CORS blocked for origin: " + origin));
+  },
+  credentials: true,
+};
+
+// The email approval link is a direct browser navigation (GET), not a
+// cross-origin JavaScript request. Skip CORS only for this exact endpoint.
+app.use((req, res, next) => {
+  const isDeviceApprovalNavigation =
+    req.method === "GET" &&
+    /^\/api\/qr\/approve-device\/[^/]+$/.test(req.path);
+
+  if (isDeviceApprovalNavigation) {
+    return next();
+  }
+
+  return cors(corsOptions)(req, res, next);
+});
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
