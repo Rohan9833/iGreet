@@ -18,7 +18,6 @@ import { getAdminUser, logoutAdmin } from "../../api/adminAuth.api";
 const navigation = [
   { label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true },
   { label: "QR Codes", to: "/admin/qr-codes", icon: QrCode },
-  { label: "Doctors", to: "/admin/doctors", icon: Stethoscope },
   { label: "MRs", to: "/admin/mrs", icon: UsersRound },
   { label: "Generations", to: "/admin/generations", icon: BarChart3 },
 ];
@@ -26,7 +25,6 @@ const navigation = [
 const pageTitles = {
   "/admin": ["Dashboard", "Overview of your MediGreetings platform"],
   "/admin/qr-codes": ["QR Codes", "Generate, monitor and manage QR assignments"],
-  "/admin/doctors": ["Doctors", "View doctors connected to MediGreetings"],
   "/admin/mrs": ["MRs", "View your field-force hierarchy and activity"],
   "/admin/generations": ["Generations", "Monitor doctor creations and credit usage"],
 };
