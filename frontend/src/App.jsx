@@ -1,12 +1,13 @@
 import "./App.css";
 import Drcreate from "./Pages/Drcreate";
+import DoctorTemplates from "./Pages/DoctorTemplates";
+import DoctorGenerations from "./Pages/DoctorGenerations";
 import QRScan from "./Pages/QRScan";
 import MrLogin from "./Pages/MrLogin";
 
 import AdminLayout from "./Pages/admin/AdminLayout";
 import AdminDashboard from "./Pages/admin/AdminDashboard";
 import AdminQRCodes from "./Pages/admin/AdminQRCodes";
-import AdminDoctors from "./Pages/admin/AdminDoctors";
 import AdminMRs from "./Pages/admin/AdminMRs";
 import AdminGenerations from "./Pages/admin/AdminGenerations";
 import AdminLogin from "./Pages/admin/AdminLogin";
@@ -19,7 +20,8 @@ function App() {
       <Route path="/qr/:token" element={<QRScan />} />
       <Route path="/mr-login" element={<MrLogin />} />
       <Route path="/mr" element={<Drcreate />} />
-      <Route path="/mr/templates" element={<Drcreate />} />
+      <Route path="/mr/templates" element={<DoctorTemplates />} />
+      <Route path="/mr/generations" element={<DoctorGenerations />} />
 
       <Route path="/admin-login" element={<AdminLogin />} />
 
@@ -27,7 +29,6 @@ function App() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="qr-codes" element={<AdminQRCodes />} />
-          <Route path="doctors" element={<AdminDoctors />} />
           <Route path="mrs" element={<AdminMRs />} />
           <Route path="generations" element={<AdminGenerations />} />
         </Route>
