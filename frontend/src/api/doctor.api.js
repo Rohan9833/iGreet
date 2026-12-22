@@ -76,6 +76,13 @@ const getDeviceToken = () => {
 
   let deviceToken = localStorage.getItem(STORAGE_KEY);
 
+  // Migrate the token key used by earlier MR-login builds so existing
+  // registered browsers keep the exact credential already bound to the QR.
+  if (!deviceToken) {
+    deviceToken = localStorage.getItem("device_token");
+    if (deviceToken) localStorage.setItem(STORAGE_KEY, deviceToken);
+  }
+
   if (
     typeof deviceToken === "string" &&
     deviceToken.length >= 32 &&
