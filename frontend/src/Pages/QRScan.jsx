@@ -28,6 +28,11 @@ export default function QRScan() {
       const qr = await getQRByToken(token);
 
       // Device is now approved.
+      if (qr.status === "assigned" && qr.assignedByMr && !qr.doctor) {
+        navigate(`/mr?qrToken=${encodeURIComponent(token)}`, { replace: true });
+        return true;
+      }
+
       if (qr.status === "assigned" && qr.doctor) {
         navigate(`/doctor?qrToken=${encodeURIComponent(token)}`, {
           replace: true,
