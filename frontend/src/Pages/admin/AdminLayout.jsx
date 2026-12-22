@@ -26,7 +26,7 @@ const pageTitles = {
   "/admin": ["Dashboard", "Overview of your MediGreetings platform"],
   "/admin/qr-codes": ["QR Codes", "Generate, monitor and manage QR assignments"],
   "/admin/mrs": ["MRs", "View your field-force hierarchy and activity"],
-  "/admin/generations": ["Generations", "Monitor doctor creations and credit usage"],
+  "/admin/generations": ["Generations", "Monitor MR generations and credit usage"],
 };
 
 export default function AdminLayout() { const adminUser = getAdminUser();
