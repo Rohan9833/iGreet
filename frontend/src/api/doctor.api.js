@@ -161,7 +161,7 @@ export const createDoctorGeneration = async ({
  */
 export const getDoctorGenerationsByQRToken = async (token) => {
   const response = await fetch(
-    `${API_BASE_URL}/api/generations/by-qr/${encodeURIComponent(
+    `${API_BASE_URL}/api/generations/generations/by-qr/${encodeURIComponent(
       token,
     )}?t=${Date.now()}`,
     {
