@@ -13,6 +13,7 @@ const mrSchema = new mongoose.Schema(
     doj: { type: Date, default: null },
     flm: { type: mongoose.Schema.Types.ObjectId, ref: "FLM", default: null },
     role: { type: String, default: "mr" },
+    credits: { type: Number, default: 120, min: 0 },
     doctors: [{ type: mongoose.Schema.Types.ObjectId, ref: "Doctor" }],
   },
   { timestamps: true },
