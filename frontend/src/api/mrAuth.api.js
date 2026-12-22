@@ -31,6 +31,7 @@ export const loginMr = async ({ mrId, mrPassword }) => {
   }
 
   localStorage.setItem(TOKEN_KEY, data.token);
+  if (data.deviceToken) localStorage.setItem("device_token", data.deviceToken);
   localStorage.setItem(MR_KEY, JSON.stringify(data.mr));
 
   return data;
