@@ -59,14 +59,13 @@ const corsOptions = {
   credentials: true,
 };
 
-// The email approval link is a direct browser navigation (GET), not a
-// cross-origin JavaScript request. Skip CORS only for this exact endpoint.
+// Skip CORS only for the device-approval endpoint.
+// The email client may submit this endpoint using GET or POST with Origin: null.
 app.use((req, res, next) => {
-  const isDeviceApprovalNavigation =
-    req.method === "GET" &&
+  const isDeviceApprovalRequest =
     /^\/api\/qr\/approve-device\/[^/]+$/.test(req.path);
 
-  if (isDeviceApprovalNavigation) {
+  if (isDeviceApprovalRequest) {
     return next();
   }
 
