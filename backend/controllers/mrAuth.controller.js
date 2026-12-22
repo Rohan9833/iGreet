@@ -34,31 +34,23 @@ const loginMr = async (req, res, next) => {
     }
 
     const qr = await QR.findOneAndUpdate(
-      { token: qrToken, status: "unassigned" },
-      {
-        $set: {
-          status: "assigned",
-          assignedByMr: mr._id,
-          assignedAt: new Date(),
-        },
-      },
+      { token: qrToken, status: "unassigned", assignedByMr: null },
+      { $set: { status: "assigned", assignedByMr: mr._id, assignedAt: new Date() } },
       { new: true },
     );
 
-    if (!qr) {
-      const existingQr = await QR.findOne({ token: qrToken });
-
-      if (!existingQr) {
-        return res.status(404).json({
-          success: false,
-          message: "QR code not found.",
-        });
+    let assignedQr = qr;
+    if (!assignedQr) {
+      assignedQr = await QR.findOne({ token: qrToken });
+      if (!assignedQr) {
+        return res.status(404).json({ success: false, message: "QR code not found." });
       }
-
-      return res.status(409).json({
-        success: false,
-        message: "This QR code has already been assigned or disabled.",
-      });
+      if (assignedQr.status === "disabled") {
+        return res.status(403).json({ success: false, message: "This QR code has been disabled." });
+      }
+      if (String(assignedQr.assignedByMr || "") !== String(mr._id)) {
+        return res.status(409).json({ success: false, message: "This QR code is already assigned to another MR." });
+      }
     }
 
     if (mr.credits == null) {
@@ -73,9 +65,9 @@ const loginMr = async (req, res, next) => {
       message: "MR login successful.",
       token,
       qr: {
-        id: qr._id,
-        token: qr.token,
-        status: qr.status,
+        id: assignedQr._id,
+        token: assignedQr.token,
+        status: assignedQr.status,
       },
       mr: {
         id: mr._id,
