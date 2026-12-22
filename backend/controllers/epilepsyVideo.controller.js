@@ -1,4 +1,3 @@
-const Doctor = require("../models/Doctor");
 const { chargeQrGenerationOwner, refundQrGenerationOwner } = require("../utils/qrGenerationOwner");
 const QR = require("../models/QR");
 const Generation = require("../models/Generation");
@@ -12,7 +11,6 @@ const {
   runEpilepsyVideo,
 } = require("../services/epilepsyVideo.service");
 
-const { verifyQRDevice } = require("../middleware/mrAuth");
 
 const EPILEPSY_TEMPLATE = {
   id: "epilepsy-doctor-intro",
@@ -148,9 +146,7 @@ const generateEpilepsyVideo = async (req, res, next) => {
       });
     }
 
-    const qr = await QR.findOne({ token: qrToken }).select(
-      "+deviceBinding.tokenHash",
-    );
+    const qr = await QR.findOne({ token: qrToken }).select("token status assignedByMr");
 
     if (!qr) {
       return res.status(404).json({
@@ -166,14 +162,12 @@ const generateEpilepsyVideo = async (req, res, next) => {
       });
     }
 
-    if (qr.status !== "assigned") {
+    if (qr.status !== "assigned" || !req.mr || String(qr.assignedByMr) !== String(req.mr._id)) {
       return res.status(409).json({
         success: false,
         message: "This QR code is not assigned.",
       });
     }
-
-    if (!(await verifyQRDevice(req, res, qr))) return;
 
     try {
       chargedOwner = await chargeQrGenerationOwner(qr, VIDEO_CREDIT_COST);
@@ -200,7 +194,7 @@ const generateEpilepsyVideo = async (req, res, next) => {
 
     const outputDirectory = path.join(
       VIDEO_STORAGE_ROOT,
-      String(doctor._id),
+      String(ownerId),
     );
 
     await fsp.mkdir(inputDirectory, { recursive: true });
@@ -235,8 +229,7 @@ const generateEpilepsyVideo = async (req, res, next) => {
     const outputUrl = `/generations/${ownerId}/${outputFilename}`;
 
     const generation = await Generation.create({
-      doctor: chargedOwner.ownerType === "doctor" ? ownerId : null,
-      mr: chargedOwner.ownerType === "mr" ? ownerId : (qr.assignedByMr || null),
+      mr: ownerId,
       qr: qr._id,
       type: "greeting-video",
       template: EPILEPSY_TEMPLATE.id,
