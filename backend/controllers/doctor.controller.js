@@ -1,5 +1,5 @@
 const QR = require("../models/QR");
-const MR = require("../models/MR");
+const { chargeQrGenerationOwner, refundQrGenerationOwner } = require("../utils/qrGenerationOwner");
 const Generation = require("../models/Generation");
 const fs = require("fs/promises");
 const path = require("path");
@@ -37,7 +37,7 @@ const getDoctorByQRToken = async (req, res, next) => {
 
 const createGeneration = async (req, res, next) => {
   let storedFilePath = null;
-  let charged = false;
+  let chargedOwner = null;
   try {
     const { qrToken, template, receiverName, senderName = "" } = req.body;
     if (!qrToken || !template || !receiverName || !req.file) {
@@ -45,34 +45,26 @@ const createGeneration = async (req, res, next) => {
     }
     const qr = await getOwnedQr(req, res);
     if (!qr) return;
-    const mr = await MR.findOneAndUpdate(
-      { _id: req.mr._id, credits: { $gte: GENERATION_CREDIT_COST } },
-      { $inc: { credits: -GENERATION_CREDIT_COST } },
-      { new: true },
-    );
-    if (!mr) {
-      const current = await MR.findById(req.mr._id).select("credits");
-      return res.status(402).json({ success: false, message: "You do not have enough credits.", credits: current?.credits ?? 0, requiredCredits: GENERATION_CREDIT_COST });
-    }
-    charged = true;
-    const directory = path.join(GENERATIONS_STORAGE_ROOT, String(mr._id));
+    chargedOwner = await chargeQrGenerationOwner(qr, GENERATION_CREDIT_COST);
+    const ownerId = chargedOwner.ownerId;
+    const directory = path.join(GENERATIONS_STORAGE_ROOT, String(ownerId));
     await fs.mkdir(directory, { recursive: true });
     const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.png`;
     storedFilePath = path.join(directory, filename);
     await fs.writeFile(storedFilePath, req.file.buffer);
     const generation = await Generation.create({
-      mr: mr._id, qr: qr._id, type: "greeting-card", template,
+      mr: ownerId, qr: qr._id, type: "greeting-card", template,
       creditsUsed: GENERATION_CREDIT_COST, status: "completed",
-      outputUrl: `/generations/${mr._id}/${filename}`,
+      outputUrl: `/generations/${ownerId}/${filename}`,
       metadata: { receiverName, senderName, mimeType: req.file.mimetype, fileSize: req.file.size },
     });
     return res.status(201).json({ success: true, message: "Generation created and stored successfully.", generation: {
       id: generation._id, template: generation.template, creditsUsed: generation.creditsUsed,
       status: generation.status, outputUrl: generation.outputUrl, createdAt: generation.createdAt,
-    }, credits: mr.credits });
+    }, credits: chargedOwner.credits });
   } catch (error) {
     if (storedFilePath) await fs.rm(storedFilePath, { force: true }).catch(() => {});
-    if (charged && req.mr?._id) await MR.updateOne({ _id: req.mr._id }, { $inc: { credits: GENERATION_CREDIT_COST } }).catch(() => {});
+    if (chargedOwner) await refundQrGenerationOwner(chargedOwner, GENERATION_CREDIT_COST).catch(() => {});
     return next(error);
   }
 };
