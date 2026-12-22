@@ -1,7 +1,7 @@
 const express = require("express");
 const multer = require("multer");
 const {
-  getDoctorByQRToken, createGeneration, getDoctorGenerationsByQRToken,
+  getDoctorByQRToken, getCurrentMr, getMyGenerations, createGeneration, getDoctorGenerationsByQRToken,
   getGenerationFile, downloadGenerationFile,
 } = require("../controllers/doctor.controller");
 const { requireMrAuth } = require("../middleware/mrAuth");
@@ -16,6 +16,8 @@ const generationUpload = multer({
     cb(null, true);
   },
 });
+router.get("/me", requireMrAuth, getCurrentMr);
+router.get("/generations", requireMrAuth, getMyGenerations);
 router.get("/by-qr/:token", requireMrAuth, getDoctorByQRToken);
 router.post("/generate", requireMrAuth, generationUpload.single("card"), createGeneration);
 router.get("/generations/by-qr/:token", requireMrAuth, getDoctorGenerationsByQRToken);
