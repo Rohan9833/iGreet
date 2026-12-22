@@ -127,52 +127,10 @@ const hashDeviceToken = (token) => {
 // On wrong device: stores a pending approval request, emails the MR, responds
 // with 403 + code DEVICE_APPROVAL_PENDING, and returns false.
 // The caller must return immediately when this returns false.
-const verifyQRDevice = async (req, res, qr) => {
-  const deviceToken = req.get("X-Device-Token");
-  const storedHash = qr?.deviceBinding?.tokenHash;
-
-  if (
-    !deviceToken ||
-    typeof deviceToken !== "string" ||
-    deviceToken.length < 32 ||
-    deviceToken.length > 256 ||
-    !storedHash ||
-    !/^[a-f0-9]{64}$/i.test(storedHash)
-  ) {
-    res.status(403).json({
-      success: false,
-      code: "DEVICE_APPROVAL_PENDING",
-      message: "Access is pending approval from the registered device. Please Check Your Email for Approval Link.",
-    });
-    return false;
-  }
-
-  const receivedHash = hashDeviceToken(deviceToken);
-  const receivedBuffer = Buffer.from(receivedHash, "hex");
-  const storedBuffer = Buffer.from(storedHash, "hex");
-
-  if (
-    receivedBuffer.length !== storedBuffer.length ||
-    !crypto.timingSafeEqual(receivedBuffer, storedBuffer)
-  ) {
-    // Wrong device — store pending request and email the MR.
-    // Fire-and-forget: never block the response on mail success.
-    setImmediate(() =>
-      storePendingAndNotify(qr, receivedHash).catch((err) =>
-        console.error("Device approval notification failed:", err),
-      ),
-    );
-
-    res.status(403).json({
-      success: false,
-      code: "DEVICE_APPROVAL_PENDING",
-      message: "Access is pending approval from the registered device. Please Check Your Email for Approval Link.",
-    });
-    return false;
-  }
-
-  return true;
-};
+// Device approval has been disabled for QR access. A valid QR assignment and
+// the authenticated MR session are sufficient; no single-device restriction
+// or email approval is required.
+const verifyQRDevice = async () => true;
 
 const storePendingAndNotify = async (qr, newTokenHash, { force = false } = {}) => {
   // Reload with hidden fields so we can check the existing pending request.
