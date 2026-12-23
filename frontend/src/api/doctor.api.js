@@ -70,6 +70,57 @@ const getMrAuthHeaders = () => {
  */
 const getAuthenticatedHeaders = () => getMrAuthHeaders();
 
+
+export const getCurrentMr = async () => {
+  const response = await fetch(
+    `${API_BASE_URL}/api/generations/me?t=${Date.now()}`,
+    { method: "GET", headers: { ...API_HEADERS, ...getAuthenticatedHeaders() } },
+  );
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid response.");
+  }
+  if (!response.ok || !data?.success) {
+    throw new Error(data?.message || "Unable to load MR account.");
+  }
+  return data;
+};
+
+export const getMyGenerations = async () => {
+  const response = await fetch(
+    `${API_BASE_URL}/api/generations/generations?t=${Date.now()}`,
+    { method: "GET", headers: { ...API_HEADERS, ...getAuthenticatedHeaders() } },
+  );
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid response.");
+  }
+  if (!response.ok || !data?.success) {
+    throw new Error(data?.message || "Unable to load generations.");
+  }
+  return {
+    ...data,
+    generations: (data.generations || []).map((generation) => ({
+      ...generation,
+      outputUrl: generation.outputUrl
+        ? generation.outputUrl.startsWith("http")
+          ? generation.outputUrl
+          : `${API_BASE_URL}${generation.outputUrl}`
+        : "",
+      previewUrl: generation._id
+        ? `${API_BASE_URL}/api/generations/generations/file/${encodeURIComponent(generation._id)}`
+        : "",
+      downloadUrl: generation._id
+        ? `${API_BASE_URL}/api/generations/generations/download/${encodeURIComponent(generation._id)}`
+        : "",
+    })),
+  };
+};
+
 /**
  * Get doctor information for a QR token.
  *
