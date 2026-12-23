@@ -32,11 +32,6 @@ export default function MrLogin() {
     event.preventDefault();
     setError("");
 
-    if (!qrToken) {
-      setError("This login page was not opened from a valid QR code.");
-      return;
-    }
-
     if (!mrId.trim() || !mrPassword) {
       setError("Enter your MR ID and password.");
       return;
@@ -51,7 +46,7 @@ export default function MrLogin() {
         qrToken,
       });
 
-      navigate(`/mr?qrToken=${encodeURIComponent(qrToken)}`, {
+      navigate(qrToken ? `/mr?qrToken=${encodeURIComponent(qrToken)}` : "/mr", {
         replace: true,
       });
     } catch (requestError) {
