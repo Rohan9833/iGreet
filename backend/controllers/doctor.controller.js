@@ -109,14 +109,14 @@ const getDoctorGenerationsByQRToken = async (req, res, next) => {
   try {
     const qr = await getOwnedQr(req, res);
     if (!qr) return;
-    const generations = await Generation.find({ mr: req.mr._id, qr: qr._id })
+    const generations = await Generation.find({ mr: req.mr._id })
       .sort({ createdAt: -1 }).limit(200)
       .select("type template creditsUsed status outputUrl metadata createdAt updatedAt").lean();
     return res.json({ success: true, count: generations.length, generations });
   } catch (error) { return next(error); }
 };
 
-const getCurrentMr = async (req, res) => res.json({ success: true, mr: req.mr, doctor: { doctorName: req.mr.mrName, credits: req.mr.credits ?? 0, status: "active" } });
+const getCurrentMr = async (req, res) => res.json({ success: true, mr: { _id: req.mr._id, mrId: req.mr.mrId, mrName: req.mr.mrName, email: req.mr.email, hq: req.mr.hq, region: req.mr.region, zone: req.mr.zone, role: req.mr.role, credits: req.mr.credits ?? 0 }, doctor: { doctorName: req.mr.mrName, credits: req.mr.credits ?? 0, status: "active" } });
 
 const getMyGenerations = async (req, res, next) => {
   try {
